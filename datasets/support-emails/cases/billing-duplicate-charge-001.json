@@ -1,0 +1,16 @@
+{
+  "case_key": "billing-duplicate-charge-001",
+  "input": {
+    "subject": "Charged twice for my subscription",
+    "body": "Hi, I just noticed on my bank statement that I was charged $29.99 twice this month for my Pro plan — once on the 3rd and again on the 5th. Can you refund the duplicate charge? My account email is the one I'm writing from. Thanks."
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer was billed twice for their subscription in the same month and wants the duplicate charge refunded."
+  },
+  "difficulty": "easy",
+  "tags": ["duplicate-charge", "refund-request"],
+  "notes": "Canonical easy billing case: single clear issue, explicit ask, no ambiguity. This is the baseline the harder cases get compared against.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

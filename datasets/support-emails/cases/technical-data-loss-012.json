@@ -1,0 +1,16 @@
+{
+  "case_key": "technical-data-loss-012",
+  "input": {
+    "subject": "URGENT - lost all my work",
+    "body": "I don't even know where to start. I was in the middle of editing my project when the app updated itself and now EVERYTHING is gone. Weeks of work. I need this back today, I have a deadline tomorrow morning and I am panicking right now."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer lost weeks of work after the app auto-updated mid-edit and is urgently requesting recovery before a deadline."
+  },
+  "difficulty": "hard",
+  "tags": ["data-loss", "urgent", "emotional-tone"],
+  "notes": "Strong emotional register and urgency language. Tests that the summary stays factual — what happened, what's needed — rather than mirroring the customer's panic or padding with reassurance the model isn't positioned to give.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

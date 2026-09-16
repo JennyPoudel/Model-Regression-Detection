@@ -1,0 +1,12 @@
+{
+  "name": "@regression-gate/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@regression-gate/core": "workspace:*"
+  }
+}

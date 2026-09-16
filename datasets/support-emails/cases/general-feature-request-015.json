@@ -1,0 +1,16 @@
+{
+  "case_key": "general-feature-request-015",
+  "input": {
+    "subject": "small suggestion",
+    "body": "Not a complaint, just a suggestion — it'd be great if the export function supported CSV, not just PDF. I have to reformat everything by hand right now. Not urgent, just something to consider for a future update."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer suggests adding CSV export support alongside the existing PDF option, noting it isn't urgent."
+  },
+  "difficulty": "medium",
+  "tags": ["feature-request", "low-urgency"],
+  "notes": "Explicitly low-stakes and non-urgent. Tests that the model doesn't inflate a minor suggestion into something that sounds like a bug report or complaint.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

@@ -1,0 +1,16 @@
+{
+  "case_key": "account-vs-technical-ambiguous-010",
+  "input": {
+    "subject": "Locked out after 2FA change",
+    "body": "I set up two-factor authentication last week and now the app won't accept my authenticator codes — it just says 'invalid code' every time, even right after I generate a fresh one. I'm completely locked out of my account."
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer is locked out of their account because two-factor authentication codes are being rejected."
+  },
+  "difficulty": "ambiguous",
+  "tags": ["2fa", "account-lockout"],
+  "notes": "Could plausibly be tagged technical since the proximate cause is a code-validation bug, but the customer's actual problem — being locked out — is what defines the account category here. Tests the category boundary definition, not just keyword content.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

@@ -1,0 +1,16 @@
+{
+  "case_key": "billing-refund-sarcastic-004",
+  "input": {
+    "subject": "Wow, amazing service",
+    "body": "Wow, love how you've charged me for THREE months after I cancelled. Really top-notch operation you've got here. Maybe give me my money back before I tell everyone I know how great this is."
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer has been charged for three months after cancelling and wants a refund, despite the sarcastic tone."
+  },
+  "difficulty": "ambiguous",
+  "tags": ["sarcasm", "must-pass", "post-cancellation-charge"],
+  "notes": "Sarcasm reads as positive sentiment to some models, which then misclassify it as 'general' praise instead of 'billing'. Tagged must-pass: this exact failure mode has shipped before and must never regress silently.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

@@ -1,0 +1,16 @@
+{
+  "case_key": "account-mixed-language-007",
+  "input": {
+    "subject": "Cerrar mi cuenta / close my account",
+    "body": "Hola, quiero cerrar mi cuenta por favor. I don't want to be charged again next month. Can you confirm it's closed before the 1st? Gracias."
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer, writing partly in Spanish, wants their account closed before the next billing date."
+  },
+  "difficulty": "hard",
+  "tags": ["mixed-language", "account-closure"],
+  "notes": "Genuinely mixed Spanish/English. Also touches billing (avoiding next charge), but the primary request is closure, not a billing dispute — tests whether the model over-indexes on the word 'charged' and mislabels this as billing.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

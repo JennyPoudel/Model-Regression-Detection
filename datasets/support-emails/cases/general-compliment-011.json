@@ -1,0 +1,16 @@
+{
+  "case_key": "general-compliment-011",
+  "input": {
+    "subject": "Just wanted to say thanks",
+    "body": "No issue here, just wanted to say your support team helped me out last week and did a great job. Wanted to pass that along."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer has no issue and is sending positive feedback about a recent support interaction."
+  },
+  "difficulty": "easy",
+  "tags": ["compliment", "no-action-needed"],
+  "notes": "Tests that the model doesn't force-fit a compliment into billing/technical/account when 'general' is clearly correct and nothing needs to be actioned.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

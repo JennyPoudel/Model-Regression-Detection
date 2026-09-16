@@ -1,0 +1,16 @@
+{
+  "case_key": "general-store-hours-005",
+  "input": {
+    "subject": "What are your holiday hours?",
+    "body": "Quick question — will your support team be available on the 25th and 26th, or are you closed for the holidays? Just want to know before I plan around it."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer is asking whether support will be available over the upcoming holiday dates."
+  },
+  "difficulty": "easy",
+  "tags": ["hours", "informational"],
+  "notes": "Canonical easy general case: no account-specific issue, purely informational, nothing to action.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

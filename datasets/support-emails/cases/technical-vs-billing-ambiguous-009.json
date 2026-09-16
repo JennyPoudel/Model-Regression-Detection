@@ -1,0 +1,16 @@
+{
+  "case_key": "technical-vs-billing-ambiguous-009",
+  "input": {
+    "subject": "Can't upgrade my plan",
+    "body": "I'm trying to upgrade to the Pro plan but the checkout page just spins forever and never completes. I've tried on two different browsers. Nothing's been charged as far as I can tell, but I also can't upgrade. What's going on?"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer's checkout page hangs indefinitely when trying to upgrade their plan, and the upgrade never completes."
+  },
+  "difficulty": "ambiguous",
+  "tags": ["checkout-bug", "plan-upgrade"],
+  "notes": "Mentions billing/charges but the actual fault is a broken checkout flow with no charge involved — the correct label is technical, not billing. A model that pattern-matches on 'charge' and 'plan' tends to mislabel this.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

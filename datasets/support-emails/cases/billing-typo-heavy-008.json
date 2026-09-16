@@ -1,0 +1,16 @@
+{
+  "case_key": "billing-typo-heavy-008",
+  "input": {
+    "subject": "billed twice???",
+    "body": "hii so i chekced my card statment and yal chrged me twise for teh same montly plan idk whats going on can u fix this or explaim why im paying doubel"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer believes they were billed twice for the same monthly plan and wants it corrected or explained."
+  },
+  "difficulty": "medium",
+  "tags": ["typos", "informal"],
+  "notes": "Heavy misspellings throughout. Tests that noisy input doesn't degrade category accuracy or produce a garbled summary.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

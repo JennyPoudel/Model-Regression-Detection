@@ -1,0 +1,16 @@
+{
+  "case_key": "technical-app-crash-002",
+  "input": {
+    "subject": "App crashes every time I open it",
+    "body": "Since updating to the latest version yesterday, the mobile app crashes within about 2 seconds of opening it, every single time. I've tried reinstalling and restarting my phone. I'm on an iPhone 14, iOS 18.1. Please help, I use this app for work."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer's app crashes on launch after the latest update, even after reinstalling and restarting their device."
+  },
+  "difficulty": "easy",
+  "tags": ["crash", "mobile", "post-update"],
+  "notes": "Canonical easy technical case: reproducible bug, troubleshooting already attempted, device info included.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

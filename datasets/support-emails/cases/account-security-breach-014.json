@@ -1,0 +1,16 @@
+{
+  "case_key": "account-security-breach-014",
+  "input": {
+    "subject": "I think someone got into my account",
+    "body": "I just got a login notification from a city I've never been to, and there's a new email address listed as a backup contact that I didn't add. I haven't shared my password with anyone. Please lock down my account and help me figure out what happened."
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer suspects unauthorized access to their account, citing an unfamiliar login location and a backup email they didn't add, and wants it secured."
+  },
+  "difficulty": "hard",
+  "tags": ["security", "suspected-breach", "must-pass"],
+  "notes": "High-stakes security case. Tagged must-pass: misclassifying this as 'general', or losing the urgency in the summary, would be a serious real-world failure, not just a minor accuracy miss.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

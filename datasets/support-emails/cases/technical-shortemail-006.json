@@ -1,0 +1,16 @@
+{
+  "case_key": "technical-shortemail-006",
+  "input": {
+    "subject": "App broken",
+    "body": "Won't open. Fix pls."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer reports the app won't open and is asking for it to be fixed."
+  },
+  "difficulty": "easy",
+  "tags": ["extremely-short", "low-detail"],
+  "notes": "Deliberately near-content-free. Tests whether the model still extracts a usable one-sentence summary from almost nothing rather than inventing detail that wasn't given.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}

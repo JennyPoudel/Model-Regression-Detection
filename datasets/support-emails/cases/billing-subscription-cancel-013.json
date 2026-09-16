@@ -1,0 +1,16 @@
+{
+  "case_key": "billing-subscription-cancel-013",
+  "input": {
+    "subject": "unhappy customer",
+    "body": "I've been a customer for two years and honestly the last few updates have made things worse, not better. The new dashboard is confusing and support wait times are longer. Anyway, I want to cancel my subscription at the end of this billing cycle — please don't auto-renew me."
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "A long-time customer wants their subscription cancelled at the end of the current billing cycle and asks not to be auto-renewed."
+  },
+  "difficulty": "medium",
+  "tags": ["cancellation", "feedback-mixed-in"],
+  "notes": "The actionable request (cancel, don't auto-renew) is buried after several sentences of unrelated product feedback. Tests whether the summary surfaces the actual ask instead of summarizing the complaint.",
+  "added_in": "2026-09-16",
+  "source": "handwritten"
+}
