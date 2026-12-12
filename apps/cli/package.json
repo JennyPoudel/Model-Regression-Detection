@@ -7,6 +7,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@regression-gate/core": "workspace:*"
+    "@regression-gate/core": "workspace:*",
+    "@regression-gate/runner": "workspace:*"
   }
 }

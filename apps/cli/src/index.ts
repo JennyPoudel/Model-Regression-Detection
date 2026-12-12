@@ -1,17 +1,24 @@
 #!/usr/bin/env tsx
 /**
  * evalctl — the CLI surface for the regression gate (plan §12).
- * Day 1 implements `hash` only; the rest are named here as stubs so the
- * shape of the tool is visible from day one, even though the commands
- * don't exist yet.
+ * `hash` (Day 1) and `run` (Day 2-3) are implemented; the rest are named
+ * here as stubs so the shape of the tool is visible from day one, even
+ * though the commands don't exist yet.
  */
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
-import { loadDataset, loadPromptFile, shortHash } from '@regression-gate/core';
+import { join, resolve } from 'node:path';
+import { contentHash, loadDataset, loadPromptFile, shortHash } from '@regression-gate/core';
+import { FileCache, OpenAIModelClient, runDataset, type CaseRunResult } from '@regression-gate/runner';
+import { loadDotEnv } from './env.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const PROMPT_FILE = resolve(REPO_ROOT, 'prompts/email-classifier/v1.yaml');
 const DATASET_DIR = resolve(REPO_ROOT, 'datasets/support-emails');
+
+// ---------------------------------------------------------------------------
+// hash (Day 1)
+// ---------------------------------------------------------------------------
 
 function cmdHash(): void {
   const prompt = loadPromptFile(PROMPT_FILE);
@@ -35,14 +42,175 @@ function cmdHash(): void {
   console.log(`         difficulty breakdown: ${breakdown}`);
 }
 
-const IMPLEMENTED: Record<string, () => void> = {
+// ---------------------------------------------------------------------------
+// run (Day 2-3)
+// ---------------------------------------------------------------------------
+
+interface RunFlags {
+  limit?: number;
+  maxCost?: number;
+  concurrency?: number;
+  replay: boolean;
+}
+
+function parseRunFlags(argv: string[]): RunFlags {
+  const flags: RunFlags = { replay: false };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    switch (arg) {
+      case '--limit':
+        flags.limit = Number(argv[++i]);
+        break;
+      case '--max-cost':
+        flags.maxCost = Number(argv[++i]);
+        break;
+      case '--concurrency':
+        flags.concurrency = Number(argv[++i]);
+        break;
+      case '--replay':
+        flags.replay = true;
+        break;
+      default:
+        throw new Error(`evalctl run: unknown flag "${arg}"`);
+    }
+  }
+  return flags;
+}
+
+function formatProgressLine(result: CaseRunResult, index: number, total: number): string {
+  const n = `[${index + 1}/${total}]`;
+  if (result.error) {
+    return `${n} ✗ ${result.case_key}  ${result.error}`;
+  }
+  const via = result.cacheHit ? 'cache' : 'api  ';
+  const cost = result.cacheHit ? '' : `  $${result.costUsd.toFixed(6)}`;
+  return `${n} ✓ ${result.case_key}  (${via}) ${String(result.latencyMs).padStart(5)}ms${cost}`;
+}
+
+async function cmdRun(argv: string[]): Promise<void> {
+  loadDotEnv(resolve(REPO_ROOT, '.env'));
+  const flags = parseRunFlags(argv);
+
+  if (!flags.replay && !process.env.OPENAI_API_KEY) {
+    console.error(
+      [
+        'evalctl run: OPENAI_API_KEY is not set.',
+        '',
+        'Copy .env.example to .env at the repo root and fill in your key, or export',
+        'OPENAI_API_KEY in your shell.',
+        '',
+        'Or run with --replay to serve only cases already in .cache/llm — no network',
+        'call, no key needed. On an empty cache, --replay fails loudly on the first',
+        'case instead of silently doing nothing, which is deliberate.',
+      ].join('\n'),
+    );
+    process.exitCode = 1;
+    return;
+  }
+
+  const prompt = loadPromptFile(PROMPT_FILE);
+  const dataset = loadDataset(DATASET_DIR);
+  const cases = typeof flags.limit === 'number' ? dataset.cases.slice(0, flags.limit) : dataset.cases;
+
+  console.log(
+    `prompt   ${prompt.config.slug}@${prompt.config.semver}  sha256:${shortHash(prompt.contentHash)}`,
+  );
+  console.log(`dataset  ${dataset.manifest.name}  cases=${cases.length}/${dataset.cases.length}`);
+  console.log(
+    `model    ${prompt.config.model.id}  temperature=${prompt.config.model.temperature}` +
+      (prompt.config.model.seed !== undefined ? `  seed=${prompt.config.model.seed}` : ''),
+  );
+  console.log(`mode     ${flags.replay ? 'replay (cache only, no network calls)' : 'live'}`);
+  console.log('');
+
+  const cache = new FileCache(resolve(REPO_ROOT, '.cache/llm'));
+  const client = new OpenAIModelClient(process.env.OPENAI_API_KEY);
+  const startedAt = Date.now();
+
+  const summary = await runDataset(prompt.config, cases, {
+    cache,
+    client,
+    replay: flags.replay,
+    concurrency: flags.concurrency,
+    maxCostUsd: flags.maxCost,
+    onProgress: (result, index, total) => console.log(formatProgressLine(result, index, total)),
+  });
+
+  const elapsedMs = Date.now() - startedAt;
+
+  console.log('');
+  console.log(`ran ${summary.results.length} cases in ${elapsedMs}ms`);
+  console.log(`cache hit rate: ${(summary.cacheHitRate * 100).toFixed(0)}%`);
+  console.log(`total cost:     $${summary.totalCostUsd.toFixed(6)}`);
+  console.log(`errors:         ${summary.errorCount}`);
+  if (summary.abortedOnCostCap) {
+    console.log('⚠ aborted early: running cost exceeded --max-cost — remaining cases were skipped');
+  }
+
+  // run_key per plan §5: sha256(prompt | dataset | model | params | judge | suite).
+  // Judge and suite don't exist until Day 4, so this is a provisional key —
+  // it will get wider once scoring lands.
+  const runKey = contentHash({
+    prompt: prompt.contentHash,
+    dataset: dataset.datasetHash,
+    model: prompt.config.model,
+  });
+
+  const runsDir = resolve(REPO_ROOT, '.runs');
+  mkdirSync(runsDir, { recursive: true });
+  const stamp = new Date(startedAt).toISOString().replace(/[:.]/g, '-');
+  const recordPath = join(runsDir, `${stamp}-${shortHash(runKey)}.json`);
+
+  writeFileSync(
+    recordPath,
+    JSON.stringify(
+      {
+        run_key: runKey,
+        prompt: {
+          slug: prompt.config.slug,
+          semver: prompt.config.semver,
+          content_hash: prompt.contentHash,
+        },
+        dataset: { name: dataset.manifest.name, content_hash: dataset.datasetHash },
+        model: prompt.config.model,
+        replay: flags.replay,
+        started_at: new Date(startedAt).toISOString(),
+        elapsed_ms: elapsedMs,
+        summary: {
+          case_count: summary.results.length,
+          cache_hit_rate: summary.cacheHitRate,
+          total_cost_usd: summary.totalCostUsd,
+          error_count: summary.errorCount,
+          aborted_on_cost_cap: summary.abortedOnCostCap,
+        },
+        results: summary.results,
+      },
+      null,
+      2,
+    ),
+  );
+
+  console.log('');
+  console.log(`run record: ${recordPath}`);
+  console.log('  (Day 2-3 stand-in for the eval_runs/case_results tables Postgres owns from Day 5)');
+
+  if (summary.errorCount > 0 || summary.abortedOnCostCap) {
+    process.exitCode = 1;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// dispatch
+// ---------------------------------------------------------------------------
+
+const IMPLEMENTED: Record<string, (argv: string[]) => void | Promise<void>> = {
   hash: cmdHash,
+  run: cmdRun,
 };
 
 // Named per the full CLI surface in the architecture plan (§12) — each
 // lands on the day its underlying subsystem is built.
 const PLANNED = new Set([
-  'run', // Day 2-3: runner + gateway + cache
   'compare', // Day 6-7: baseline resolution + comparator + verdict
   'gate', // Day 6-7: exit 1 on `fail`, reads gate.config.yaml
   'promote', // Day 9: move the baseline pointer
@@ -52,11 +220,12 @@ const PLANNED = new Set([
   'comment', // Day 8: sticky PR comment
 ]);
 
-function main(): void {
+async function main(): Promise<void> {
   const command = process.argv[2];
+  const argv = process.argv.slice(3);
 
   if (command && PLANNED.has(command)) {
-    console.log(`evalctl ${command}: not built yet — see the build schedule (Days 2-12).`);
+    console.log(`evalctl ${command}: not built yet — see the build schedule (Days 4-12).`);
     return;
   }
 
@@ -68,13 +237,18 @@ function main(): void {
         '',
         `available now: ${Object.keys(IMPLEMENTED).join(', ')}`,
         `planned:       ${[...PLANNED].join(', ')}`,
+        '',
+        'evalctl run [--limit N] [--max-cost USD] [--concurrency N] [--replay]',
       ].join('\n'),
     );
     process.exitCode = 1;
     return;
   }
 
-  handler();
+  await handler(argv);
 }
 
-main();
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

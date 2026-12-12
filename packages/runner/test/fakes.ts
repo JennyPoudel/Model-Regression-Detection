@@ -1,0 +1,52 @@
+/**
+ * A fake ModelClient for tests. Instead of calling OpenAI, it runs a
+ * script you hand it: "on the Nth call, return this object" or "on the
+ * Nth call, throw this error." That's what lets gateway.test.ts prove the
+ * retry logic actually retries, and runner.test.ts prove the concurrency
+ * limit actually limits — deterministically, in milliseconds, for $0.
+ */
+import type { z } from 'zod';
+import type { GenerateArgs, GenerateResult, ModelClient } from '../src/model-client.js';
+
+export type FakeOutcome<T> =
+  | { object: T; promptTokens?: number; completionTokens?: number }
+  | { error: { message: string; statusCode?: number } };
+
+export class FakeModelClient implements ModelClient {
+  calls = 0;
+  concurrentCalls = 0;
+  maxConcurrentCalls = 0;
+
+  constructor(private readonly script: (callIndex: number) => FakeOutcome<unknown>) {}
+
+  async generate<TSchema extends z.ZodTypeAny>(
+    _args: GenerateArgs<TSchema>,
+  ): Promise<GenerateResult<z.infer<TSchema>>> {
+    const index = this.calls++;
+    this.concurrentCalls++;
+    this.maxConcurrentCalls = Math.max(this.maxConcurrentCalls, this.concurrentCalls);
+
+    try {
+      // A tiny real delay so calls genuinely overlap in time — otherwise a
+      // concurrency limit of 1 vs 8 would be indistinguishable in a test.
+      await new Promise((resolve) => setTimeout(resolve, 5));
+
+      const outcome = this.script(index);
+      if ('error' in outcome) {
+        const err = new Error(outcome.error.message) as Error & { statusCode?: number };
+        err.statusCode = outcome.error.statusCode;
+        throw err;
+      }
+      return {
+        object: outcome.object as z.infer<TSchema>,
+        promptTokens: outcome.promptTokens ?? 100,
+        completionTokens: outcome.completionTokens ?? 20,
+      };
+    } finally {
+      this.concurrentCalls--;
+    }
+  }
+}
+
+/** A no-op sleep for gateway tests — proves retry logic without waiting out real backoff delays. */
+export async function instantSleep(_ms: number): Promise<void> {}

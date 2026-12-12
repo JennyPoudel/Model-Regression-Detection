@@ -6,3 +6,9 @@ dist/
 *.log
 .DS_Store
 coverage/
+
+# Day 2-3: local stand-ins for what Postgres will own from Day 5 onward.
+# Both are reproducible from prompts/ + datasets/ + an API key, so neither
+# belongs in git.
+.cache/
+.runs/
