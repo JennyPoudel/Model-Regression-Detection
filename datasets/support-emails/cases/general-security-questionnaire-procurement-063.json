@@ -1,0 +1,22 @@
+{
+  "case_key": "general-security-questionnaire-procurement-063",
+  "input": {
+    "subject": "Vendor security review - documents needed",
+    "body": "Dear team,\n\nWe are evaluating your platform for a 250-seat rollout. As part of vendor onboarding our security team requires your most recent SOC 2 Type II report, a completed copy of the attached security questionnaire (CAIQ-lite), and details of where customer data is hosted. Please let us know whether an NDA is required to receive the SOC 2 report.\n\nBest,\nAmelia Brandt, Procurement"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "A prospective 250-seat customer's procurement team asks for the latest SOC 2 Type II report, a completed security questionnaire and data-hosting details, and whether an NDA is needed."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "procurement",
+    "security",
+    "pre-sales",
+    "distractor-keyword",
+    "not-a-customer"
+  ],
+  "notes": "Heavy on 'security' vocabulary, which pulls toward 'account', but no account exists and nothing is wrong. It's a pre-sales documentation request: general.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

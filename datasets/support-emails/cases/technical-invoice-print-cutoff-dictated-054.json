@@ -1,0 +1,22 @@
+{
+  "case_key": "technical-invoice-print-cutoff-dictated-054",
+  "input": {
+    "subject": "printing problem",
+    "body": "hi this is Gerald im using voice typing because of my hands so sorry for any mistakes when I print the invoices I make for my customers from your program the right side gets cut off so the total amount column is missing on paper it looks fine on the screen I have tried two printers its the same on both can you help me get the whole page to print"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "When the customer prints invoices they created in the app, the right side including the total column is cut off on paper on two different printers though it looks fine on screen, and they want it to print completely."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "printing",
+    "distractor-keyword",
+    "dictated",
+    "accessibility",
+    "no-punctuation"
+  ],
+  "notes": "'Invoices' and 'total amount' pull toward billing, but these are invoices the customer issues to their own clients; the problem is a print layout bug. Dictated, unpunctuated text adds noise.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

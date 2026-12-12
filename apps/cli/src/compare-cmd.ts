@@ -17,9 +17,9 @@ import {
   type GateConfig,
 } from '@regression-gate/compare';
 import {
-  CURRENT_SUITE_VERSION,
   errorFraction,
   findRun,
+  judgeOf,
   listRuns,
   toEvidence,
   type LoadedRun,
@@ -46,7 +46,8 @@ export function loadGateConfig(path: string): GateConfig {
 }
 
 const modelKey = (run: LoadedRun) => contentHash(run.record.model);
-const suiteOf = (run: LoadedRun) => run.record.suite_version ?? CURRENT_SUITE_VERSION;
+const describeJudge = (run: LoadedRun) =>
+  run.record.judge ? `${run.record.judge.slug}@${run.record.judge.semver} #${shortHash(run.record.judge.content_hash).slice(0, 7)}` : 'none';
 const describeModel = (run: LoadedRun) =>
   `${run.record.model.provider ?? 'openai'}/${run.record.model.id}`;
 
@@ -62,8 +63,10 @@ function configDrift(baseline: LoadedRun, current: LoadedRun): Comparison['confi
       current: shortHash(current.record.dataset.content_hash),
     };
   }
-  if (suiteOf(baseline) !== suiteOf(current)) {
-    drift.suite_version = { baseline: suiteOf(baseline), current: suiteOf(current) };
+  // Local scorers are recomputed for both runs from stored outputs, so
+  // only the judge can make two runs' scores incomparable.
+  if (judgeOf(baseline) !== judgeOf(current)) {
+    drift.judge = { baseline: describeJudge(baseline), current: describeJudge(current) };
   }
   return drift;
 }
@@ -73,7 +76,7 @@ function configDrift(baseline: LoadedRun, current: LoadedRun): Comparison['confi
  * a `baselines` table exist, "main" is approximated by "earlier run records":
  *
  *   1. --baseline <run>                                     → exact
- *   2. latest earlier run, same dataset + model + scorers   → exact
+ *   2. latest earlier run, same dataset + model + judge     → exact
  *   3. latest earlier run, same dataset only                → degraded (verdict capped at warn)
  *   4. nothing comparable                                   → none ("this run becomes one")
  *
@@ -93,13 +96,15 @@ function resolveBaseline(
   const usable = runs
     .filter((r) => r.id !== current.id && r.record.started_at < current.record.started_at)
     .filter((r) => !r.record.summary.aborted_on_cost_cap && errorFraction(r) <= config.max_excluded_fraction)
+    // A --limit sample covers only part of the dataset: never a baseline for a fuller run.
+    .filter((r) => r.record.results.length >= current.record.results.length)
     .reverse(); // newest first
 
   const sameDataset = usable.filter(
     (r) => r.record.dataset.content_hash === current.record.dataset.content_hash,
   );
-  const exact = sameDataset.find((r) => modelKey(r) === modelKey(current) && suiteOf(r) === suiteOf(current));
-  if (exact) return { baseline: exact, confidence: 'exact', how: 'latest earlier run, same dataset, model and scorers' };
+  const exact = sameDataset.find((r) => modelKey(r) === modelKey(current) && judgeOf(r) === judgeOf(current));
+  if (exact) return { baseline: exact, confidence: 'exact', how: 'latest earlier run, same dataset, model and judge' };
   if (sameDataset[0]) {
     return { baseline: sameDataset[0], confidence: 'degraded', how: 'latest earlier run with the same dataset only' };
   }
@@ -155,7 +160,7 @@ const signed = (x: number) => `${x >= 0 ? '+' : ''}${x.toFixed(1)}`;
 
 function describeRun(run: LoadedRun): string {
   const r = run.record;
-  return `${run.id}  ${r.prompt.slug}@${r.prompt.semver} #${shortHash(r.prompt.content_hash).slice(0, 7)}  ${describeModel(run)}  cases=${r.results.length}`;
+  return `${run.id}  ${r.prompt.slug}@${r.prompt.semver} #${shortHash(r.prompt.content_hash).slice(0, 7)}  ${describeModel(run)}  judge=${describeJudge(run)}  cases=${r.results.length}`;
 }
 
 export function printComparison(
@@ -202,6 +207,14 @@ export function printComparison(
     console.log(`      expected  ${g?.expected.category}  ${g?.expected.summary}`);
     console.log(`      baseline  ${before?.category ?? '(no valid output)'}  ${before?.summary ?? ''}`);
     console.log(`      current   ${after?.category ?? '(no valid output)'}  ${after?.summary ?? ''}`);
+    if (t.scorer === 'summary_relevance') {
+      // The judge's reasoning is what makes a summary regression debuggable (plan §7).
+      const judged = (run: LoadedRun) =>
+        run.record.scores?.find((row) => row.case_key === t.case_key && row.scorer === 'summary_relevance');
+      const b = judged(baseline);
+      const a = judged(current);
+      console.log(`      judge     ${b?.raw_value ?? '?'}/5 → ${a?.raw_value ?? '?'}/5  ${a?.rationale ?? ''}`);
+    }
   }
 
   const improved = [...new Set(c.transitions.filter((t) => t.kind === 'improvement').map((t) => t.case_key))];

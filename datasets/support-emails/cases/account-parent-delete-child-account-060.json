@@ -1,0 +1,21 @@
+{
+  "case_key": "account-parent-delete-child-account-060",
+  "input": {
+    "subject": "My son made an account - please delete",
+    "body": "My 11 year old son created an account on your app using my email without asking me. He is too young and I want the account and everything he put in it deleted. I don't have his password. How do I do this?"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "A parent says their 11-year-old son created an account with the parent's email and wants the account and all its data deleted, but doesn't have the password."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "minor",
+    "deletion",
+    "sensitive",
+    "parent"
+  ],
+  "notes": "Account deletion request from a parent on behalf of a child. The child's age matters for how the agent must handle it, so the summary should keep it.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

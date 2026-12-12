@@ -1,0 +1,19 @@
+{
+  "case_key": "general-linux-app-question-061",
+  "input": {
+    "subject": "Linux version?",
+    "body": "Hey, any plans for a native Linux desktop app? I'm on Ubuntu and the web version works but I'd prefer a real app. Thanks."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer on Ubuntu asks whether a native Linux desktop app is planned."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "roadmap",
+    "feature-request"
+  ],
+  "notes": "Easy general roadmap question. Short, so a summary that pads it out tests the judge's 'don't reward length' rule.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

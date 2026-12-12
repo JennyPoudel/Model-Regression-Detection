@@ -1,0 +1,21 @@
+{
+  "case_key": "billing-sla-credit-after-outage-048",
+  "input": {
+    "subject": "Service credit for the 14 Nov outage",
+    "body": "Our contract (Enterprise, 99.9% uptime SLA) entitles us to service credits when monthly availability drops below the commitment. The outage on 14 November took the dashboard and API down for roughly five hours across our whole org. Please apply the credit owed under section 7.2 to our next invoice and confirm the amount in writing.\n\nPriya Raman, Head of IT Operations"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Enterprise customer says a five-hour outage on 14 November breached their 99.9% uptime SLA and wants the contractual service credit applied to their next invoice, with the amount confirmed in writing."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "sla",
+    "enterprise",
+    "outage",
+    "distractor-keyword"
+  ],
+  "notes": "The outage is in the past and already fixed; the customer isn't reporting it or asking for a fix, they want money credited. Technical is the tempting wrong answer because of the outage.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

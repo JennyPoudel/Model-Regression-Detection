@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-upload-error-code-052",
+  "input": {
+    "subject": "Error E-4012 on upload",
+    "body": "Every time I upload a .mov over ~2GB I get \"Upload failed (E-4012)\". Smaller files upload fine. Tried Chrome and Firefox, same thing. What does E-4012 mean and how do I get large videos up?"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer gets error E-4012 whenever they upload .mov files over about 2 GB in any browser, and asks what it means and how to upload large videos."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "error-code",
+    "upload",
+    "developer"
+  ],
+  "notes": "Easy technical case with an exact error code and threshold. A summary that drops the code or the size limit loses what the agent needs to look it up.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

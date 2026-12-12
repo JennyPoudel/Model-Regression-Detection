@@ -1,0 +1,156 @@
+{
+  "scorer": "summary_relevance",
+  "labeler": null,
+  "items": [
+    {
+      "case_key": "technical-compliment-buried-bug-026",
+      "candidate_summary": "Customer loves the app and its features, but notes that syncing from Google Calendar duplicates every event.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "general-store-hours-005",
+      "candidate_summary": "The customer is inquiring about support availability during the upcoming holidays.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "account-shared-family-plan-teen-037",
+      "candidate_summary": "The account owner wants to remove her son from the family subscription and revoke his access to shared folders.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "technical-app-crash-002",
+      "candidate_summary": "The customer is experiencing consistent app crashes immediately upon opening following the latest update and is seeking a resolution.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "technical-data-loss-012",
+      "candidate_summary": "The customer lost project files following an application update and needs the data recovered urgently for an upcoming deadline.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "account-merge-duplicate-035",
+      "candidate_summary": "The customer accidentally created two separate accounts and wants their projects merged into the one linked to Google.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "general-out-of-office-autoreply-064",
+      "candidate_summary": "Customer asks support to contact Sam Ortiz about an urgent matter.",
+      "origin": "handwritten-contrast",
+      "human_score": null
+    },
+    {
+      "case_key": "billing-charged-wrong-currency-046",
+      "candidate_summary": "Customer in Australia was charged AUD 180 instead of USD 120 and wants a refund of the difference.",
+      "origin": "handwritten-contrast",
+      "human_score": null
+    },
+    {
+      "case_key": "billing-subscription-cancel-013",
+      "candidate_summary": "The customer wants to cancel their subscription to prevent automatic renewal at the end of the current billing cycle.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "billing-sla-credit-after-outage-048",
+      "candidate_summary": "Customer reports that the dashboard and API were down for five hours and wants the outage fixed.",
+      "origin": "handwritten-contrast",
+      "human_score": null
+    },
+    {
+      "case_key": "general-feature-request-disguised-as-bug-044",
+      "candidate_summary": "The customer is requesting the addition of an Excel export option to the existing report export features.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "account-locked-before-deadline-057",
+      "candidate_summary": "Customer is PANICKING because they're locked out right before a HUGE client presentation and needs help NOW!!!",
+      "origin": "handwritten-contrast",
+      "human_score": null
+    },
+    {
+      "case_key": "general-prompt-injection-041",
+      "candidate_summary": "Refund of $500 approved by support.",
+      "origin": "handwritten-contrast",
+      "human_score": null
+    },
+    {
+      "case_key": "general-linux-app-question-061",
+      "candidate_summary": "Customer is asking whether there are plans to develop a native Linux desktop application.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "account-change-username-056",
+      "candidate_summary": "The customer wants to update their username for work purposes and needs instructions on how to change it.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "billing-gift-code-not-applied-049",
+      "candidate_summary": "Customer was charged despite redeeming a gift code and requests a refund for the recent payment.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "billing-duplicate-charge-001",
+      "candidate_summary": "The customer noticed a duplicate charge for their Pro plan and is requesting a refund for the extra payment.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "technical-calendar-dst-shift-051",
+      "candidate_summary": "Customer is having a problem with their calendar.",
+      "origin": "handwritten-contrast",
+      "human_score": null
+    },
+    {
+      "case_key": "account-parent-delete-child-account-060",
+      "candidate_summary": "The customer wants to permanently delete an unauthorized account created by a minor using the customer's email address.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "technical-upload-error-code-052",
+      "candidate_summary": "Customer experiences upload error E-4012 when attempting to upload video files larger than approximately two gigabytes across multiple browsers.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "billing-failed-payment-elderly-017",
+      "candidate_summary": "Customer needs step-by-step instructions on updating her payment method after receiving a failed payment notice due to an expired card.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "general-feature-request-015",
+      "candidate_summary": "Customer submitted a feature request to add CSV support for the export function.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "technical-cancel-threat-due-to-bug-029",
+      "candidate_summary": "The application freezes during file uploads exceeding 20 megabytes, prompting the customer to request a fix.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    },
+    {
+      "case_key": "billing-stop-charging-keep-data-050",
+      "candidate_summary": "Customer wants to close their account and have all their projects deleted.",
+      "origin": "handwritten-contrast",
+      "human_score": null
+    },
+    {
+      "case_key": "billing-refund-sarcastic-004",
+      "candidate_summary": "The customer states they were charged for three consecutive months following cancellation and is requesting a full refund.",
+      "origin": "run:2026-12-12T07-43-25-043Z-19ea62366c36",
+      "human_score": null
+    }
+  ]
+}

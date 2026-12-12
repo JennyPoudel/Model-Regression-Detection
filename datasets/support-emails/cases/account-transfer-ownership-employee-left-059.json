@@ -1,0 +1,21 @@
+{
+  "case_key": "account-transfer-ownership-employee-left-059",
+  "input": {
+    "subject": "Workspace owner left the company",
+    "body": "Hello, our former operations manager, who created and owns our team workspace, left the company last month and their work email has been deactivated. None of the remaining admins can change billing or remove users because only the owner can. How do we transfer ownership to me? I'm the managing director and can provide whatever verification you need. — Tomasz Kowalczyk"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "The workspace owner has left the customer's company and their email is deactivated, so the managing director asks how to transfer workspace ownership to themselves and offers verification."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "ownership-transfer",
+    "admin",
+    "distractor-keyword",
+    "small-business"
+  ],
+  "notes": "Mentions billing in passing (only the owner can change it), but the request is an ownership transfer. Account.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

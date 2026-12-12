@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-calendar-dst-shift-051",
+  "input": {
+    "subject": "All my recurring events moved an hour",
+    "body": "Since the clocks changed on Sunday every recurring meeting in my calendar view shows one hour late (my 9:00 standup is now at 10:00). One-off events are fine. My laptop and phone both show the right time and my timezone setting in your app is still Europe/London. This is causing me to miss meetings, please fix."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Since the daylight-saving change, every recurring event in the customer's calendar shows one hour late while one-off events are correct, and they want it fixed."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "timezone",
+    "dst",
+    "bug-report"
+  ],
+  "notes": "A clean bug report with a useful diagnostic detail (recurring vs one-off). Tests whether the summary keeps the detail that narrows the bug.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

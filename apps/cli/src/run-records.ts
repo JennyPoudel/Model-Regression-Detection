@@ -8,7 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { DatasetCase } from '@regression-gate/core';
 import type { RunEvidence } from '@regression-gate/compare';
-import { DETERMINISTIC_SCORERS, scoreRun, suiteVersion, type ScoreRow } from '@regression-gate/scorers';
+import { LOCAL_SCORERS, scoreRun, SUMMARY_RELEVANCE, type ScoreRow } from '@regression-gate/scorers';
 
 export interface StoredCaseResult {
   case_key: string;
@@ -32,6 +32,18 @@ export interface RunRecord {
   model: { provider?: string; id: string; temperature: number; seed?: number };
   /** Missing on records written before scorers existed. */
   suite_version?: string;
+  /** The judge that produced this run's summary_relevance rows. Missing when the run was not judged. */
+  judge?: {
+    slug: string;
+    semver: string;
+    content_hash: string;
+    model: string;
+    /** Whether its rows were allowed to gate: true only for a calibrated judge. */
+    gating: boolean;
+    calibration: string;
+  };
+  /** Cases a scorer could not score (judge error, cache hit for latency). They have no row for that scorer. */
+  unavailable?: { case_key: string; scorer: string; reason: string }[];
   replay: boolean;
   started_at: string;
   elapsed_ms: number;
@@ -78,21 +90,31 @@ export function findRun(runsDir: string, ref: string): LoadedRun {
   );
 }
 
-export const CURRENT_SUITE_VERSION = suiteVersion(DETERMINISTIC_SCORERS);
+/** The judge content hash a run was scored with, or null for an unjudged run. Runs compare exactly only when this matches. */
+export const judgeOf = (run: LoadedRun): string | null => run.record.judge?.content_hash ?? null;
 
 /**
- * A run's score rows. Older records, or records scored by a different scorer
- * suite, are re-scored from their stored outputs, free and with no model
- * calls, so they compare on the same footing as new runs.
+ * A run's score rows, read without calling any model (plan §1: the
+ * decision plane never calls a model).
+ *
+ *   - Local scorers (schema_valid, category_exact, latency) are recomputed
+ *     from the stored outputs every time. They are free, so an old record
+ *     is always scored by today's local scorer code.
+ *   - Judge rows are taken as stored. Re-judging costs model calls, so it
+ *     is never done implicitly here; a run judged by a different judge
+ *     version is a degraded baseline instead (plan Decision 04).
  */
 export async function scoresFor(run: LoadedRun, casesByKey: Map<string, DatasetCase>): Promise<ScoreRow[]> {
-  if (run.record.scores && run.record.suite_version === CURRENT_SUITE_VERSION) return run.record.scores;
   const results = run.record.results
     // Cases since removed from the dataset can't be scored; comparison
     // treats them as removed anyway.
     .filter((r) => r.error || casesByKey.has(r.case_key))
     .map((r) => ({ ...r, parse_ok: r.parse_ok ?? r.output != null }));
-  return scoreRun(results, casesByKey, DETERMINISTIC_SCORERS);
+  const local = await scoreRun(results, casesByKey, LOCAL_SCORERS);
+  const judged = (run.record.scores ?? []).filter(
+    (row) => row.scorer === SUMMARY_RELEVANCE && casesByKey.has(row.case_key),
+  );
+  return [...local, ...judged];
 }
 
 export async function toEvidence(run: LoadedRun, casesByKey: Map<string, DatasetCase>): Promise<RunEvidence> {

@@ -1,0 +1,19 @@
+{
+  "case_key": "account-change-username-056",
+  "input": {
+    "subject": "Change my username",
+    "body": "Hi! When I signed up I picked the username 'kittyfan2009' and I'd like to change it to something more professional now that I use this for work, like 'j.okafor'. I can't find where to change it in settings. Can you do it or tell me how?"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer wants to change their username from 'kittyfan2009' to 'j.okafor' and asks how to do it or for support to change it."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "username",
+    "profile"
+  ],
+  "notes": "Easy account-settings request. Included so the account category isn't only security and access cases.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

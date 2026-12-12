@@ -6,64 +6,90 @@ last known-good baseline, and blocked from merging if the difference is a
 real regression rather than noise.
 
 This README documents what exists today. See [Architecture &
-rationale](#architecture--rationale) below for the full system design —
-most of it isn't built yet; this repo currently covers **Day 1** of a
-12-day build schedule.
+rationale](#architecture--rationale) below for the full system design.
+The build follows a 12-day schedule; this repo is through **Day 4**, with
+most of the Day 6–7 comparator pulled forward.
 
-## Status: Day 1 — contracts + first 15 golden cases
+## Status
 
-What's here:
+Built:
 
-- **The interface contract** (`packages/core/src/schemas.ts`) — Zod schemas
-  for the feature under test (`EmailInput` → `EmailTriage`), the golden
-  dataset case format, and the versioned prompt config format. Everything
-  downstream in the plan consumes these types.
-- **Canonical content hashing** (`packages/core/src/hash.ts`) — deep
-  key-sorted JSON canonicalization + sha256. Reformatting a YAML/JSON file
-  never changes its hash; changing a single word always does.
-- **Loaders** (`packages/core/src/{prompt,dataset}.ts`) — load and validate
-  a prompt version or a dataset directory, enforcing the invariants the rest
-  of the system depends on (unique `case_key`s, no key both live and
-  retired, manifest count matches files on disk).
-- **`prompts/email-classifier/v1.yaml`** — the first prompt version: system
-  prompt, pinned model snapshot, two few-shot examples.
-- **`datasets/support-emails/`** — 15 hand-written golden cases across all
-  four categories (billing, technical, account, general) and every
-  difficulty tier, including the two edge cases the plan calls out by name:
-  a sarcastic email that reads as positive sentiment, and a mixed
-  Spanish/English account-closure request.
-- **`evalctl hash`** — loads the prompt and dataset, prints their content
-  hashes. Run it twice; the hashes don't move.
-- 28 passing tests (`pnpm test`): hash determinism, schema rejection, and
-  the dataset invariants (duplicate keys, retired/live collisions, manifest
-  drift) against both real fixtures and the actual Day 1 dataset.
+- **Day 1: contracts.** Zod schemas for the feature under test
+  (`EmailInput` → `EmailTriage`), golden cases, prompt and judge configs;
+  canonical content hashing; loaders that enforce the dataset invariants.
+- **Days 2–3: runner.** `evalctl run` sends every golden case through the
+  classifier via one gateway: content-addressed cache, retries with
+  jittered backoff, a requests-per-minute limiter, a hard `--max-cost` cap,
+  and `--replay` (cache only, no network).
+- **Day 4: scorers and the judge.**
+  - `schema_valid`, `category_exact` (deterministic, gating) and `latency`
+    (operational, non-gating; p95 printed per run).
+  - `summary_relevance`: an LLM judge (`judges/summary-relevance/v1.yaml`)
+    that grades the summary against the reference on an anchored 1–5
+    rubric. It never sees the category. It is a versioned artifact: its
+    content hash goes into every run, and runs judged by different judge
+    versions are never treated as an exact comparison.
+  - The calibration gate: `evalctl calibrate`. A judge version gates merges
+    only once its scores agree with a human's on at least 25 summaries
+    (quadratic-weighted Cohen's κ ≥ 0.6). Until then its scores are
+    reported as advisory.
+  - 65 golden cases (of 80).
+- **Days 6–7 (early): comparator.** `evalctl compare` / `evalctl gate`:
+  baseline resolution, per-case transitions, McNemar exact, Wilson and
+  paired-bootstrap intervals, the verdict matrix from `gate.config.yaml`.
 
-What's *not* here yet: the runner, the scorers, the judge, the comparator,
-Postgres, CI wiring, alerting, drift detection. Those land on the days
-named in the build schedule below.
+Not built yet: Postgres (runs are JSON files in `.runs/` until Day 5),
+`evalctl rescore` for judge changes, the HTML report, Slack, CI wiring and
+drift detection.
 
 ## Setup
 
 ```bash
 pnpm install
-pnpm typecheck   # tsc --noEmit across every workspace package
-pnpm test        # vitest — 28 tests
-pnpm hash        # evalctl hash — prints stable prompt + dataset hashes
+cp .env.example .env      # add GOOGLE_GENERATIVE_AI_API_KEY (free tier works)
+pnpm typecheck
+pnpm test                 # vitest, no network, no key
+pnpm hash                 # stable prompt + dataset hashes
+pnpm evalctl run --rpm 10 # classify + judge every case; writes .runs/<id>.json
+pnpm evalctl compare      # diff the latest run against its baseline
 ```
 
-Requires Node 20.11+ and pnpm. No API key, no database, no network calls —
-Day 1 is pure contracts and file loading.
+Requires Node 20.11+ and pnpm. Tests never touch the network.
+
+## Calibrating the judge
+
+The judge is a measuring instrument, so before it can block a merge you
+check it against your own judgement:
+
+```bash
+pnpm evalctl calibrate --label     # score each summary 1–5 yourself, against the reference
+pnpm evalctl calibrate --rpm 10    # the judge scores the same summaries; κ is computed
+```
+
+`calibration/human_labels.json` holds the summaries and your scores; it
+already contains 25 items (18 real model summaries and 7 deliberately weak
+ones, so the slice covers the whole scale). The result goes to
+`calibration/results/<judge>@<hash>.json`. Commit both: CI reads them to
+decide whether `summary_relevance` is gating. Editing a label, or any change
+to the judge file, makes the old κ stop counting until you rerun
+`calibrate`.
 
 ## Repo layout
 
 ```
 prompts/email-classifier/   versioned prompt YAML — one file per version, git is truth
+judges/summary-relevance/   versioned judge YAML: model, instructions, anchored 1–5 rubric
 datasets/support-emails/    golden dataset — one JSON file per case
-  cases/*.json                 the 15 (soon 80) hand-labeled cases
+  cases/*.json                 the 65 (soon 80) hand-labeled cases
   manifest.json                name, case_count, description
   retired.json                 tombstoned case_keys — a key is retired or live, never both
-packages/core/               Zod contracts, canonical hashing, prompt/dataset loaders
-apps/cli/                    evalctl — the CLI surface (only `hash` is implemented so far)
+calibration/                human scores for the judge, and each judge version's κ
+gate.config.yaml            gate thresholds, read only by packages/compare
+packages/core/              Zod contracts, canonical hashing, prompt/dataset/judge/calibration loaders
+packages/runner/            classifier, judge, gateway, cache, rate limit, concurrency
+packages/scorers/           scorer interface, deterministic + latency + judge scorers, kappa
+packages/compare/           pure decision plane: transitions, statistics, verdict
+apps/cli/                   evalctl: hash, run, calibrate, compare, gate
 ```
 
 ## Adding a golden case

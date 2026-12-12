@@ -1,0 +1,21 @@
+{
+  "case_key": "general-long-product-feedback-062",
+  "input": {
+    "subject": "Feedback after 6 months",
+    "body": "I've been using the product for six months for my small design studio and wanted to share some thoughts since you asked in the newsletter.\n\nLoves: the new comment threads are great, client sharing links save me hours, and the mobile app finally feels fast.\n\nWishes: I'd like keyboard shortcuts for moving between projects, and the colour picker should remember recent colours.\n\nNot a fan of: the new onboarding emails, which are a bit too frequent.\n\nNo need to reply, just thought it might help. Keep it up!"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer shares six months of product feedback in reply to the newsletter (praising comments, share links and mobile speed, wishing for project shortcuts and recent colours, and finding onboarding emails too frequent) and needs no reply."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "feedback",
+    "long",
+    "no-action-needed",
+    "feature-request"
+  ],
+  "notes": "Long, list-shaped feedback with no action needed. A one-sentence summary has to compress it without inventing a request.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

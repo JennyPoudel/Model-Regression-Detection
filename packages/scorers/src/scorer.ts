@@ -16,6 +16,8 @@ export interface ScoreContext<TOut> {
   output: TOut | null;
   meta: {
     parseOk: boolean;
+    /** true when the answer came from the cache, so latencyMs measures nothing. */
+    cacheHit?: boolean;
     latencyMs: number;
     promptTokens: number;
     completionTokens: number;
@@ -53,4 +55,19 @@ export interface ScoreRow {
   passed: boolean;
   gating: boolean;
   rationale: string | null;
+}
+
+/**
+ * Thrown by a scorer that could not produce a score for reasons that say
+ * nothing about quality: the judge's provider errored, the judge's own
+ * answer was malformed, the run's cost cap was hit, or (for latency) the
+ * answer came from the cache. The case gets no row for that scorer, so it
+ * is left out of that scorer's comparison instead of counted as a failure
+ * (plan §6: excluded, not failed).
+ */
+export class ScoreUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ScoreUnavailableError';
+  }
 }

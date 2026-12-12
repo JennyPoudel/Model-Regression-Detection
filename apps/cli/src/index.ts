@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
-import { contentHash, loadDataset, loadPromptFile, shortHash } from '@regression-gate/core';
+import { contentHash, loadDataset, loadJudgeFile, loadPromptFile, shortHash, type LoadedJudge } from '@regression-gate/core';
 import {
   createRateLimiter,
   FileCache,
@@ -16,11 +16,21 @@ import {
   runDataset,
   type CaseRunResult,
 } from '@regression-gate/runner';
-import { DETERMINISTIC_SCORERS, scoreRun } from '@regression-gate/scorers';
+import {
+  createSummaryRelevanceScorer,
+  LOCAL_SCORERS,
+  p95,
+  scoreRun,
+  suiteVersion,
+  type ScoreRow,
+  type Scorer,
+} from '@regression-gate/scorers';
+import type { EmailTriage } from '@regression-gate/core';
 import type { DatasetCase } from '@regression-gate/core';
 import { loadDotEnv } from './env.js';
 import { DEFAULT_PATHS, printComparison, runComparison } from './compare-cmd.js';
-import { CURRENT_SUITE_VERSION } from './run-records.js';
+import { cmdCalibrate } from './calibrate-cmd.js';
+import { DEFAULT_JUDGE_FILE, describeCalibration, judgeCalibration, makeJudgeFn, type JudgeSpend } from './judging.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const DEFAULT_PROMPT_FILE = resolve(REPO_ROOT, 'prompts/email-classifier/v1.yaml');
@@ -64,10 +74,14 @@ interface RunFlags {
   maxCost?: number;
   concurrency?: number;
   replay: boolean;
+  /** Judge YAML to score summaries with. Default: judges/summary-relevance/v1.yaml. */
+  judge?: string;
+  /** Skip the judge: no summary_relevance scores, no judge calls. */
+  noJudge: boolean;
 }
 
 function parseRunFlags(argv: string[]): RunFlags {
-  const flags: RunFlags = { replay: false };
+  const flags: RunFlags = { replay: false, noJudge: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     switch (arg) {
@@ -88,6 +102,12 @@ function parseRunFlags(argv: string[]): RunFlags {
         break;
       case '--replay':
         flags.replay = true;
+        break;
+      case '--judge':
+        flags.judge = argv[++i];
+        break;
+      case '--no-judge':
+        flags.noJudge = true;
         break;
       default:
         throw new Error(`evalctl run: unknown flag "${arg}"`);
@@ -116,12 +136,17 @@ async function cmdRun(argv: string[]): Promise<void> {
   // The prompt names its provider, so load it first: that decides which
   // API key this run needs.
   const prompt = loadPromptFile(flags.prompt ? resolve(flags.prompt) : DEFAULT_PROMPT_FILE);
-  const keyEnv = PROVIDER_API_KEY_ENV[prompt.config.model.provider];
+  const judge: LoadedJudge | null = flags.noJudge
+    ? null
+    : loadJudgeFile(flags.judge ? resolve(flags.judge) : DEFAULT_JUDGE_FILE(REPO_ROOT));
+  const providers = [prompt.config.model.provider, ...(judge ? [judge.config.model.provider] : [])];
+  const missingKey = providers.map((p) => [p, PROVIDER_API_KEY_ENV[p]] as const).find(([, env]) => !process.env[env]);
 
-  if (!flags.replay && !process.env[keyEnv]) {
+  if (!flags.replay && missingKey) {
+    const [provider, keyEnv] = missingKey;
     console.error(
       [
-        `evalctl run: ${keyEnv} is not set (the prompt uses provider "${prompt.config.model.provider}").`,
+        `evalctl run: ${keyEnv} is not set (provider "${provider}" is used by the ${provider === prompt.config.model.provider ? 'prompt' : 'judge'}).`,
         '',
         'Copy .env.example to .env at the repo root and fill in your key, or export',
         `${keyEnv} in your shell.`,
@@ -146,6 +171,16 @@ async function cmdRun(argv: string[]): Promise<void> {
     `model    ${prompt.config.model.provider}/${prompt.config.model.id}  temperature=${prompt.config.model.temperature}` +
       (prompt.config.model.seed !== undefined ? `  seed=${prompt.config.model.seed}` : ''),
   );
+  const calibration = judge ? judgeCalibration(REPO_ROOT, judge) : null;
+  const judgeGating = calibration?.state === 'calibrated';
+  if (judge && calibration) {
+    console.log(
+      `judge    ${judge.config.slug}@${judge.config.semver}  sha256:${shortHash(judge.contentHash)}  ${judge.config.model.provider}/${judge.config.model.id}`,
+    );
+    console.log(`         ${describeCalibration(calibration)}`);
+  } else {
+    console.log('judge    none (--no-judge): summaries are not scored');
+  }
   console.log(
     `mode     ${flags.replay ? 'replay (cache only, no network calls)' : 'live'}` +
       (flags.rpm ? `  rate limit ${flags.rpm} requests/min` : ''),
@@ -157,6 +192,9 @@ async function cmdRun(argv: string[]): Promise<void> {
     openai: process.env.OPENAI_API_KEY,
     google: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
   });
+  // One limiter for the whole run: classifier and judge calls share the
+  // provider's requests-per-minute allowance.
+  const beforeNetworkCall = flags.rpm ? createRateLimiter(flags.rpm) : undefined;
   const startedAt = Date.now();
 
   const summary = await runDataset(prompt.config, cases, {
@@ -165,7 +203,7 @@ async function cmdRun(argv: string[]): Promise<void> {
     replay: flags.replay,
     concurrency: flags.concurrency,
     maxCostUsd: flags.maxCost,
-    beforeNetworkCall: flags.rpm ? createRateLimiter(flags.rpm) : undefined,
+    beforeNetworkCall,
     onProgress: (result, index, total) => console.log(formatProgressLine(result, index, total)),
   });
 
@@ -181,25 +219,75 @@ async function cmdRun(argv: string[]): Promise<void> {
     console.log('⚠ aborted early: running cost exceeded --max-cost — remaining cases were skipped');
   }
 
-  // Score from the stored outputs. Deterministic scorers are free and
-  // instant; the LLM judge will join them here.
+  // Score from the stored outputs. Local scorers are free and instant; the
+  // judge makes one model call per valid summary, through the same cache,
+  // rate limiter and cost cap as the classifier.
   const casesByKey = new Map<string, DatasetCase>(dataset.cases.map((c) => [c.case.case_key, c.case]));
-  const scores = await scoreRun(summary.results, casesByKey, DETERMINISTIC_SCORERS);
+  const spend: JudgeSpend = { costUsd: 0, calls: 0, cacheHits: 0 };
+  const scorers: Scorer<EmailTriage>[] = [...LOCAL_SCORERS];
+  if (judge) {
+    const judgeFn = makeJudgeFn(
+      judge,
+      { cache, client, replay: flags.replay, beforeNetworkCall },
+      spend,
+      { maxCostUsd: flags.maxCost ?? Number.POSITIVE_INFINITY, spentBeforeUsd: summary.totalCostUsd },
+    );
+    scorers.push(createSummaryRelevanceScorer({ judge: judgeFn, judgeHash: judge.contentHash, gating: judgeGating }));
+  }
+  const suite = suiteVersion(scorers);
+
+  const unavailable: { case_key: string; scorer: string; reason: string }[] = [];
+  if (judge) {
+    console.log('');
+    console.log(`judging ${summary.results.filter((r) => !r.error && r.parse_ok).length} summaries...`);
+  }
+  let judged = 0;
+  const scores: ScoreRow[] = await scoreRun(summary.results, casesByKey, scorers, {
+    concurrency: flags.concurrency ?? 8,
+    onUnavailable: (case_key, scorer, reason) => {
+      unavailable.push({ case_key, scorer, reason });
+      if (scorer !== 'latency') console.log(`  ⚠ ${case_key}  ${scorer} unavailable: ${reason}`);
+    },
+    onCaseScored: (caseKey, rows) => {
+      const row = rows.find((r) => r.scorer === 'summary_relevance');
+      if (!row || row.raw_value === null) return;
+      judged++;
+      const mark = row.passed ? '✓' : '✗';
+      console.log(`  [${judged}] ${mark} ${caseKey}  ${row.raw_value}/5  ${row.rationale ?? ''}`);
+    },
+  });
+
   console.log('');
-  for (const scorer of DETERMINISTIC_SCORERS) {
+  for (const scorer of scorers) {
     const rows = scores.filter((r) => r.scorer === scorer.name);
     const passed = rows.filter((r) => r.passed).length;
-    const rate = rows.length ? ((passed / rows.length) * 100).toFixed(1) : '—';
-    console.log(`${scorer.name.padEnd(16)}${passed}/${rows.length} passed (${rate}%)${scorer.gating ? '  [gating]' : ''}`);
+    const rate = rows.length ? ((passed / rows.length) * 100).toFixed(1) + '%' : '—';
+    let extra = '';
+    if (scorer.name === 'summary_relevance' && rows.length) {
+      const mean = rows.reduce((sum, r) => sum + (r.raw_value ?? 1), 0) / rows.length;
+      extra = `  mean ${mean.toFixed(2)}/5`;
+    }
+    if (scorer.name === 'latency') {
+      const measured = p95(summary.results.filter((r) => !r.error && !r.cacheHit).map((r) => r.latencyMs));
+      extra = measured === null ? '  (all cached: nothing measured)' : `  p95 ${measured}ms`;
+    }
+    const tag = scorer.gating ? '  [gating]' : scorer.kind === 'llm_judge' ? '  [advisory: judge not calibrated]' : '';
+    console.log(`${scorer.name.padEnd(18)}${passed}/${rows.length} passed (${rate})${extra}${tag}`);
   }
+  if (judge) {
+    console.log(
+      `judge calls:      ${spend.calls} (${spend.cacheHits} from cache)  cost $${spend.costUsd.toFixed(6)}`,
+    );
+  }
+  const judgeUnavailable = unavailable.filter((u) => u.scorer === 'summary_relevance').length;
 
   // run_key per plan §5: sha256(prompt | dataset | model | params | judge | suite).
-  // The judge joins it when it exists.
   const runKey = contentHash({
     prompt: prompt.contentHash,
     dataset: dataset.datasetHash,
     model: prompt.config.model,
-    suite: CURRENT_SUITE_VERSION,
+    judge: judge?.contentHash ?? null,
+    suite,
   });
 
   const runsDir = resolve(REPO_ROOT, '.runs');
@@ -219,20 +307,32 @@ async function cmdRun(argv: string[]): Promise<void> {
         },
         dataset: { name: dataset.manifest.name, content_hash: dataset.datasetHash },
         model: prompt.config.model,
-        suite_version: CURRENT_SUITE_VERSION,
+        suite_version: suite,
+        judge: judge
+          ? {
+              slug: judge.config.slug,
+              semver: judge.config.semver,
+              content_hash: judge.contentHash,
+              model: `${judge.config.model.provider}/${judge.config.model.id}`,
+              gating: judgeGating,
+              calibration: describeCalibration(calibration!),
+            }
+          : undefined,
         replay: flags.replay,
         started_at: new Date(startedAt).toISOString(),
         elapsed_ms: elapsedMs,
         summary: {
           case_count: summary.results.length,
           cache_hit_rate: summary.cacheHitRate,
-          total_cost_usd: summary.totalCostUsd,
+          total_cost_usd: summary.totalCostUsd + spend.costUsd,
+          judge_cost_usd: spend.costUsd,
           error_count: summary.errorCount,
           parse_failure_count: summary.parseFailureCount,
           aborted_on_cost_cap: summary.abortedOnCostCap,
         },
         results: summary.results,
         scores,
+        unavailable,
       },
       null,
       2,
@@ -244,6 +344,13 @@ async function cmdRun(argv: string[]): Promise<void> {
   console.log('  (stand-in for the eval_runs/case_results/scores tables Postgres owns from Day 5)');
   console.log('  next: `pnpm evalctl compare` to diff it against the previous comparable run');
 
+  // Judge failures leave summary_relevance blind on those cases. Past the
+  // same 10% line as case errors, call it an infrastructure problem.
+  const judgeable = summary.results.filter((r) => !r.error && r.parse_ok).length;
+  if (judge && judgeable > 0 && judgeUnavailable / judgeable > 0.1) {
+    console.log(`⚠ the judge could not score ${judgeUnavailable} of ${judgeable} summaries; rerun before trusting summary_relevance`);
+    process.exitCode = 1;
+  }
   if (summary.errorCount > 0 || summary.abortedOnCostCap) {
     process.exitCode = 1;
   }
@@ -278,6 +385,7 @@ async function cmdGate(argv: string[]): Promise<void> {
 const IMPLEMENTED: Record<string, (argv: string[]) => void | Promise<void>> = {
   hash: cmdHash,
   run: cmdRun,
+  calibrate: (argv) => cmdCalibrate(argv, REPO_ROOT),
   compare: cmdCompare,
   gate: cmdGate,
 };
@@ -288,7 +396,6 @@ const PLANNED = new Set([
   'promote', // Day 9: move the baseline pointer
   'rescore', // Day 6-7: re-score a baseline's stored outputs under a new judge
   'drift', // Day 10: EWMA + Page-Hinkley over run_scorecards
-  'calibrate', // Day 4: judge kappa vs. calibration/human_labels.json
   'comment', // Day 8: sticky PR comment
 ]);
 
@@ -310,7 +417,10 @@ async function main(): Promise<void> {
         `available now: ${Object.keys(IMPLEMENTED).join(', ')}`,
         `planned:       ${[...PLANNED].join(', ')}`,
         '',
-        'evalctl run [--prompt FILE] [--limit N] [--max-cost USD] [--concurrency N] [--rpm N] [--replay]',
+        'evalctl run [--prompt FILE] [--judge FILE | --no-judge] [--limit N] [--max-cost USD] [--concurrency N] [--rpm N] [--replay]',
+        'evalctl calibrate --init [--run RUN] [--size N]   # pick model summaries for you to score',
+        'evalctl calibrate --label                         # score them, one at a time',
+        'evalctl calibrate [--judge FILE] [--rpm N] [--replay]  # judge them too; kappa decides if the judge may gate',
         'evalctl compare [--current RUN] [--baseline RUN]',
         'evalctl gate    [--current RUN] [--baseline RUN]   # exit 1 on fail',
       ].join('\n'),

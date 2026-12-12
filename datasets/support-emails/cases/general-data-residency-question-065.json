@@ -1,0 +1,21 @@
+{
+  "case_key": "general-data-residency-question-065",
+  "input": {
+    "subject": "Where is our data stored?",
+    "body": "We're a small clinic in Germany looking at whether we can keep using your tool. Where are your servers located, and is there an option to keep our data in the EU only? We're not asking you to delete anything, just need to know for our data protection officer."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "A small clinic in Germany asks where the company's servers are and whether their data can be kept in the EU only, for their data protection officer, without asking for any deletion."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "data-residency",
+    "gdpr",
+    "compliance",
+    "informational"
+  ],
+  "notes": "Close to the GDPR deletion case (account), but this customer explicitly asks for information, not an action on their account. General.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

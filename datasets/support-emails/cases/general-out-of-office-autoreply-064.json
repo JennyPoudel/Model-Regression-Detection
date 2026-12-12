@@ -1,0 +1,20 @@
+{
+  "case_key": "general-out-of-office-autoreply-064",
+  "input": {
+    "subject": "Automatic reply: Your December product update",
+    "body": "Thank you for your email. I am out of the office from 9 to 20 December with limited access to email. For urgent matters please contact my colleague Sam Ortiz at sam.ortiz@brightfield.example. I will respond when I return.\n\nBest regards,\nNoor Haddad"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Automatic out-of-office reply to the December product update newsletter, saying the sender is away from 9 to 20 December; no action is needed."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "auto-reply",
+    "no-action",
+    "not-a-customer"
+  ],
+  "notes": "Machine-generated reply that contains a forwarding contact and the word 'urgent'. The correct summary says it's an auto-reply needing nothing, not a request to contact Sam.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

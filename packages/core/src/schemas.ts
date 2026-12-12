@@ -136,3 +136,90 @@ export const PromptConfigSchema = z.object({
   few_shot: z.array(FewShotExampleSchema).default([]),
 });
 export type PromptConfig = z.infer<typeof PromptConfigSchema>;
+
+// ---------------------------------------------------------------------------
+// The LLM judge (plan §7). A judge is a measuring instrument, so it is a
+// versioned artifact exactly like a prompt: one YAML file per version in
+// judges/<slug>/, hashed, and pinned to a model snapshot.
+// ---------------------------------------------------------------------------
+
+/** What the judge returns for one summary. Sent to the model as its output schema. */
+export const JudgeScoreSchema = z.object({
+  score: z.number().int().min(1).max(5),
+  /** One or two sentences naming the specific difference from the reference. Shown in the diff report. */
+  rationale: z.string().min(1),
+  /** Short labels from the rubric's violation list; empty when there are none. */
+  violations: z.array(z.string()),
+});
+export type JudgeScore = z.infer<typeof JudgeScoreSchema>;
+
+/** A worked example for one point on the scale, all graded against the same reference. */
+const RubricExampleSchema = z.object({
+  candidate: z.string().min(1),
+  why: z.string().min(1),
+});
+
+export const RubricAnchorSchema = z.object({
+  score: z.number().int().min(1).max(5),
+  label: z.string().min(1),
+  /** One sentence: what a summary at this point is. */
+  definition: z.string().min(1),
+  example: RubricExampleSchema,
+});
+export type RubricAnchor = z.infer<typeof RubricAnchorSchema>;
+
+/** The only judged scorer today. A new one gets its own literal, like OutputSchemaNameSchema. */
+export const JudgedScorerNameSchema = z.literal('summary_relevance');
+
+export const JudgeConfigSchema = z
+  .object({
+    slug: z.string().min(1),
+    semver: SemverSchema,
+    scorer: JudgedScorerNameSchema,
+    model: PromptModelSchema,
+    instructions: z.string().min(1),
+    /** The email every rubric example is graded on, so the five anchors differ only in the candidate. */
+    rubric_example_email: EmailInputSchema,
+    rubric_example_reference: z.string().min(1),
+    /** Exactly one anchor per point on the 1..5 scale. An unanchored scale produces noise (plan §7). */
+    rubric: z.array(RubricAnchorSchema).length(5),
+    /** The labels the judge may put in `violations`. */
+    violations: z.array(z.string().regex(/^[a-z_]+$/)).min(1),
+  })
+  .refine(
+    (judge) => [1, 2, 3, 4, 5].every((s) => judge.rubric.some((anchor) => anchor.score === s)),
+    { message: 'rubric must anchor every score from 1 to 5 exactly once', path: ['rubric'] },
+  );
+export type JudgeConfig = z.infer<typeof JudgeConfigSchema>;
+
+// ---------------------------------------------------------------------------
+// Judge calibration (plan §7). A human scores a slice of summaries on the
+// same 1..5 scale; a judge version is trusted to gate merges only once it
+// agrees with those labels (quadratic-weighted Cohen's kappa >= 0.6).
+// ---------------------------------------------------------------------------
+
+export const CalibrationItemSchema = z.object({
+  case_key: CaseKeySchema,
+  /** The exact summary text the human scored. The judge scores the same text. */
+  candidate_summary: z.string().min(1),
+  /** Where the text came from: "run:<run id>" for a model output, "handwritten-contrast" for a deliberately weak one. */
+  origin: z.string().min(1),
+  /** The human's 1..5 score. null until labelled. */
+  human_score: z.number().int().min(1).max(5).nullable(),
+  note: z.string().optional(),
+});
+export type CalibrationItem = z.infer<typeof CalibrationItemSchema>;
+
+export const CalibrationLabelsSchema = z
+  .object({
+    scorer: JudgedScorerNameSchema,
+    /** Who scored the items. One labeller per file. */
+    labeler: z.string().nullable(),
+    items: z.array(CalibrationItemSchema).min(1),
+  })
+  .refine(
+    (file) =>
+      new Set(file.items.map((i) => `${i.case_key}\u0000${i.candidate_summary}`)).size === file.items.length,
+    { message: 'each (case_key, candidate_summary) pair may appear only once', path: ['items'] },
+  );
+export type CalibrationLabels = z.infer<typeof CalibrationLabelsSchema>;

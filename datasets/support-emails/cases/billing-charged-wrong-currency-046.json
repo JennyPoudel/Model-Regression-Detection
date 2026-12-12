@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-charged-wrong-currency-046",
+  "input": {
+    "subject": "Why am I being charged in USD?",
+    "body": "G'day, I'm based in Melbourne and signed up for the annual plan last week. The checkout page showed AUD 180 but my bank statement says USD 120 plus a AUD 6.40 international transaction fee from my bank. I'd like to be billed in Australian dollars like the checkout said, and I'd like that fee covered since it's your mistake, not mine. Cheers, Lachlan"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer in Australia saw AUD pricing at checkout but was charged in USD with a AUD 6.40 foreign transaction fee, and wants to be billed in AUD and have the fee reimbursed."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "currency",
+    "international",
+    "fee-reimbursement"
+  ],
+  "notes": "Two requests in one billing email (switch currency, cover the bank fee). A summary that keeps only the first misses half of what the agent must do.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-feature-missing-after-update-055",
+  "input": {
+    "subject": "Bulk edit gone?",
+    "body": "Did you remove bulk edit? After yesterday's update the 'Edit selected' button isn't in the toolbar anymore. I manage 300+ product listings and editing them one by one isn't realistic. If it's a bug please fix it, if it was removed on purpose please tell me where it went."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "After yesterday's update the customer can no longer find the bulk 'Edit selected' button they rely on for 300+ listings, and wants it fixed if it's a bug or to be told where it moved."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "post-update",
+    "regression",
+    "feature-question"
+  ],
+  "notes": "Reads partly as a how-to question (general), but from the customer's side a feature disappeared after an update and blocks their work. It needs engineering to check, so technical.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

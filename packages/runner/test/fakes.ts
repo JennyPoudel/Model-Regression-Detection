@@ -23,12 +23,15 @@ export class FakeModelClient implements ModelClient {
   calls = 0;
   concurrentCalls = 0;
   maxConcurrentCalls = 0;
+  /** Every request this client was sent, in order, so tests can check what a model was shown. */
+  requests: GenerateArgs<z.ZodTypeAny>[] = [];
 
   constructor(private readonly script: (callIndex: number) => FakeOutcome<unknown>) {}
 
   async generate<TSchema extends z.ZodTypeAny>(
-    _args: GenerateArgs<TSchema>,
+    args: GenerateArgs<TSchema>,
   ): Promise<GenerateResult<z.infer<TSchema>>> {
+    this.requests.push(args);
     const index = this.calls++;
     this.concurrentCalls++;
     this.maxConcurrentCalls = Math.max(this.maxConcurrentCalls, this.concurrentCalls);

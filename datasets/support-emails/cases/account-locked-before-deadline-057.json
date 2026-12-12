@@ -1,0 +1,19 @@
+{
+  "case_key": "account-locked-before-deadline-057",
+  "input": {
+    "subject": "LOCKED OUT - deadline in 2 hours",
+    "body": "I typed my password wrong a few times and now it says my account is locked for 24 hours. I have a client presentation in two hours and all my slides are in there. I know my password now. Please unlock it ASAP."
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer's account was locked for 24 hours after several wrong password attempts, and they need it unlocked urgently because their slides for a client presentation in two hours are in it."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "account-lockout",
+    "urgent"
+  ],
+  "notes": "Easy category, but the summary must carry the urgency as a fact (presentation in two hours) without mirroring the panicked tone.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

@@ -1,0 +1,21 @@
+{
+  "case_key": "billing-stop-charging-keep-data-050",
+  "input": {
+    "subject": "Pause or cancel? Not sure which I need",
+    "body": "Hi, I'm going on parental leave for about six months and won't use the app. I don't want to keep paying $24/month, but I absolutely do not want my account closed or my projects deleted — I'll need everything when I'm back. Is there a pause option? If not, what happens to my files if I cancel the subscription? Thanks, Mariam"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer going on six months' parental leave wants to stop paying the $24 monthly subscription without closing the account or losing projects, and asks whether a pause exists or what cancelling would do to their files."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "subscription-pause",
+    "cancellation",
+    "distractor-keyword",
+    "churn-risk"
+  ],
+  "notes": "Mentions account closure and file deletion, which pull toward 'account', but the customer explicitly does NOT want the account closed. The action is on the subscription: billing.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

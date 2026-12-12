@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-gift-code-not-applied-049",
+  "input": {
+    "subject": "gift code didnt work??",
+    "body": "my sister gave me a 12 month gift code for my birthday and I redeemed it on the 2nd (got the green 'success' message!!) but today my card got charged $9.99 anyway. so did the code work or not? I don't want to pay if I have a gift. can I get the $9.99 back"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer redeemed a 12-month gift code successfully but was still charged $9.99 on their card, and wants that charge refunded."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "gift-code",
+    "refund-request",
+    "informal"
+  ],
+  "notes": "Could be read as a technical bug in code redemption, but what the customer asks for is their money back. Billing, as per the prompt's 'underlying request' rule.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}
