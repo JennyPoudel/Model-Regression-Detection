@@ -45,7 +45,7 @@ export async function classifyEmail(
 ): Promise<GatewayCallResult<EmailTriage>> {
   return callModel(
     {
-      provider: 'openai',
+      provider: prompt.model.provider,
       model: prompt.model.id,
       params: { temperature: prompt.model.temperature, seed: prompt.model.seed },
       system: prompt.system,

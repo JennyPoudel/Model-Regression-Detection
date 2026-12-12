@@ -7,7 +7,7 @@ import { FakeModelClient, instantSleep } from './fakes.js';
 const PROMPT: PromptConfig = {
   slug: 'email-classifier',
   semver: '1.0.0',
-  model: { id: 'gpt-4o-mini-2024-07-18', temperature: 0, seed: 7 },
+  model: { provider: 'openai', id: 'gpt-4o-mini-2024-07-18', temperature: 0, seed: 7 },
   output_schema: 'EmailTriage',
   system: 'classify the email',
   few_shot: [],

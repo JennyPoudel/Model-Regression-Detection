@@ -95,7 +95,17 @@ const SemverSchema = z
   .string()
   .regex(/^\d+\.\d+\.\d+$/, 'semver must look like "1.0.0" — it is a human label, not the hash');
 
+/**
+ * Which API serves the model. Required, with no default: the provider is
+ * part of the prompt's behaviour (and its hash), so it should be stated in
+ * the YAML, not assumed by code.
+ */
+export const PROVIDERS = ['openai', 'google'] as const;
+export const ProviderSchema = z.enum(PROVIDERS);
+export type Provider = z.infer<typeof ProviderSchema>;
+
 export const PromptModelSchema = z.object({
+  provider: ProviderSchema,
   /** A pinned snapshot id, never a floating alias like "gpt-4o" — see plan §7. */
   id: z.string().min(1),
   temperature: z.number().min(0).max(2),

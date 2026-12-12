@@ -1,7 +1,8 @@
 slug: email-classifier
-semver: 1.0.0
+semver: 1.1.0
 model:
-  id: gpt-4o-mini-2024-07-18   # pinned snapshot — never a floating alias like "gpt-4o-mini"
+  provider: google
+  id: gemini-3.5-flash-lite    # a stable model id, never a "-latest" or "-preview" alias
   temperature: 0
   seed: 7
 output_schema: EmailTriage

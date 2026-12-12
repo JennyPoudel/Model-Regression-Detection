@@ -9,7 +9,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { contentHash, loadDataset, loadPromptFile, shortHash } from '@regression-gate/core';
-import { FileCache, OpenAIModelClient, runDataset, type CaseRunResult } from '@regression-gate/runner';
+import {
+  FileCache,
+  PROVIDER_API_KEY_ENV,
+  ProviderModelClient,
+  runDataset,
+  type CaseRunResult,
+} from '@regression-gate/runner';
 import { loadDotEnv } from './env.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -94,13 +100,18 @@ async function cmdRun(argv: string[]): Promise<void> {
   loadDotEnv(resolve(REPO_ROOT, '.env'));
   const flags = parseRunFlags(argv);
 
-  if (!flags.replay && !process.env.OPENAI_API_KEY) {
+  // The prompt names its provider, so load it first: that decides which
+  // API key this run needs.
+  const prompt = loadPromptFile(PROMPT_FILE);
+  const keyEnv = PROVIDER_API_KEY_ENV[prompt.config.model.provider];
+
+  if (!flags.replay && !process.env[keyEnv]) {
     console.error(
       [
-        'evalctl run: OPENAI_API_KEY is not set.',
+        `evalctl run: ${keyEnv} is not set (the prompt uses provider "${prompt.config.model.provider}").`,
         '',
         'Copy .env.example to .env at the repo root and fill in your key, or export',
-        'OPENAI_API_KEY in your shell.',
+        `${keyEnv} in your shell.`,
         '',
         'Or run with --replay to serve only cases already in .cache/llm — no network',
         'call, no key needed. On an empty cache, --replay fails loudly on the first',
@@ -111,7 +122,6 @@ async function cmdRun(argv: string[]): Promise<void> {
     return;
   }
 
-  const prompt = loadPromptFile(PROMPT_FILE);
   const dataset = loadDataset(DATASET_DIR);
   const cases = typeof flags.limit === 'number' ? dataset.cases.slice(0, flags.limit) : dataset.cases;
 
@@ -120,14 +130,17 @@ async function cmdRun(argv: string[]): Promise<void> {
   );
   console.log(`dataset  ${dataset.manifest.name}  cases=${cases.length}/${dataset.cases.length}`);
   console.log(
-    `model    ${prompt.config.model.id}  temperature=${prompt.config.model.temperature}` +
+    `model    ${prompt.config.model.provider}/${prompt.config.model.id}  temperature=${prompt.config.model.temperature}` +
       (prompt.config.model.seed !== undefined ? `  seed=${prompt.config.model.seed}` : ''),
   );
   console.log(`mode     ${flags.replay ? 'replay (cache only, no network calls)' : 'live'}`);
   console.log('');
 
   const cache = new FileCache(resolve(REPO_ROOT, '.cache/llm'));
-  const client = new OpenAIModelClient(process.env.OPENAI_API_KEY);
+  const client = new ProviderModelClient({
+    openai: process.env.OPENAI_API_KEY,
+    google: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
+  });
   const startedAt = Date.now();
 
   const summary = await runDataset(prompt.config, cases, {

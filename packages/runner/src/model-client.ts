@@ -1,16 +1,19 @@
 /**
- * The one file in this package that actually talks to OpenAI.
+ * The one file in this package that actually talks to a model provider
+ * (OpenAI or Google Gemini today).
  *
  * Everything else in `runner` — the gateway, the classifier, the test
  * runner — depends only on the small `ModelClient` interface below, not on
  * the `ai` package directly. That's what makes the gateway's cache and
  * retry logic testable without an API key: tests inject a fake client that
  * returns canned answers instead of calling the network (see
- * test/fakes.ts). If you ever swap OpenAI for Anthropic or Gemini, this is
- * the only file that changes.
+ * test/fakes.ts). Adding another provider changes only this file and the
+ * PROVIDERS list in packages/core.
  */
 import { generateObject, NoObjectGeneratedError } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import type { Provider } from '@regression-gate/core';
 import type { z } from 'zod';
 
 export interface ModelMessage {
@@ -19,6 +22,7 @@ export interface ModelMessage {
 }
 
 export interface GenerateArgs<TSchema extends z.ZodTypeAny> {
+  provider: Provider;
   model: string;
   schema: TSchema;
   schemaName: string;
@@ -70,11 +74,34 @@ export interface ModelClient {
   ): Promise<GenerateResult<z.infer<TSchema>>>;
 }
 
-export class OpenAIModelClient implements ModelClient {
-  private readonly provider: ReturnType<typeof createOpenAI>;
+/** The environment variable each provider's API key is read from. */
+export const PROVIDER_API_KEY_ENV: Record<Provider, string> = {
+  openai: 'OPENAI_API_KEY',
+  google: 'GOOGLE_GENERATIVE_AI_API_KEY',
+};
 
-  constructor(apiKey: string | undefined) {
-    this.provider = createOpenAI({ apiKey });
+export interface ProviderApiKeys {
+  openai?: string;
+  google?: string;
+}
+
+/** Sends each call to the provider named in the prompt's model block. */
+export class ProviderModelClient implements ModelClient {
+  private readonly openai: ReturnType<typeof createOpenAI>;
+  private readonly google: ReturnType<typeof createGoogleGenerativeAI>;
+
+  constructor(apiKeys: ProviderApiKeys) {
+    this.openai = createOpenAI({ apiKey: apiKeys.openai });
+    this.google = createGoogleGenerativeAI({ apiKey: apiKeys.google });
+  }
+
+  private languageModel(provider: Provider, model: string) {
+    switch (provider) {
+      case 'openai':
+        return this.openai(model);
+      case 'google':
+        return this.google(model);
+    }
   }
 
   async generate<TSchema extends z.ZodTypeAny>(
@@ -83,7 +110,7 @@ export class OpenAIModelClient implements ModelClient {
     let result;
     try {
       result = await generateObject({
-        model: this.provider(args.model),
+        model: this.languageModel(args.provider, args.model),
         schema: args.schema,
         schemaName: args.schemaName,
         instructions: args.system,

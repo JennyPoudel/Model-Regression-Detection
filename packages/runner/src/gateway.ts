@@ -30,7 +30,7 @@
  *   4. COST ACCOUNTING. A successful call reports its token usage and
  *      estimated cost so the runner can enforce a hard per-run budget.
  */
-import { contentHash } from '@regression-gate/core';
+import { contentHash, type Provider } from '@regression-gate/core';
 import { zodSchema } from 'ai';
 import type { z } from 'zod';
 import type { Cache } from './cache.js';
@@ -45,7 +45,7 @@ export interface GatewayModelParams {
 }
 
 export interface GatewayCallRequest<TSchema extends z.ZodTypeAny> {
-  provider: 'openai';
+  provider: Provider;
   model: string;
   params: GatewayModelParams;
   system: string;
@@ -176,6 +176,7 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
     for (let attempt = 0; ; attempt++) {
       try {
         const result = await options.client.generate({
+          provider: request.provider,
           model: request.model,
           schema: request.schema,
           schemaName: request.schemaName,

@@ -41,7 +41,7 @@ describe('PromptConfigSchema', () => {
   const valid = {
     slug: 'email-classifier',
     semver: '1.0.0',
-    model: { id: 'gpt-4o-mini-2024-07-18', temperature: 0, seed: 7 },
+    model: { provider: 'openai', id: 'gpt-4o-mini-2024-07-18', temperature: 0, seed: 7 },
     output_schema: 'EmailTriage',
     system: 'Classify the email.',
     few_shot: [],
@@ -57,6 +57,14 @@ describe('PromptConfigSchema', () => {
 
   it('rejects an unrecognized output_schema', () => {
     expect(() => PromptConfigSchema.parse({ ...valid, output_schema: 'SomethingElse' })).toThrow();
+  });
+
+  it('rejects a model block with no provider, or an unknown one', () => {
+    const { provider: _omit, ...noProvider } = valid.model;
+    expect(() => PromptConfigSchema.parse({ ...valid, model: noProvider })).toThrow();
+    expect(() =>
+      PromptConfigSchema.parse({ ...valid, model: { ...valid.model, provider: 'azure' } }),
+    ).toThrow();
   });
 
   it('rejects a temperature outside [0, 2]', () => {
