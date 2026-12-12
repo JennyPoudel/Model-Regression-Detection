@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-student-discount-022",
+  "input": {
+    "subject": "student discount??",
+    "body": "hey do u guys have a student discount? i'm already paying for the monthly plan but i just started uni and saw something about edu pricing on reddit. can u switch me over if it exists"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer, a new university student, asks whether a student discount exists and wants their current monthly subscription switched to it."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "student",
+    "informal",
+    "pricing-question"
+  ],
+  "notes": "Reads like a general pricing question, but the customer is asking to change their own subscription's price. The prompt rule (classify by the underlying request) makes it billing.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

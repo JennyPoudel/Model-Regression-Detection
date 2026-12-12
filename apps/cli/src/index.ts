@@ -1,25 +1,29 @@
 #!/usr/bin/env tsx
 /**
  * evalctl — the CLI surface for the regression gate (plan §12).
- * `hash` (Day 1) and `run` (Day 2-3) are implemented; the rest are named
- * here as stubs so the shape of the tool is visible from day one, even
- * though the commands don't exist yet.
+ * `hash`, `run`, `compare` and `gate` are implemented; the rest are named
+ * here as stubs so the shape of the tool is visible from day one.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join, resolve } from 'node:path';
 import { contentHash, loadDataset, loadPromptFile, shortHash } from '@regression-gate/core';
 import {
+  createRateLimiter,
   FileCache,
   PROVIDER_API_KEY_ENV,
   ProviderModelClient,
   runDataset,
   type CaseRunResult,
 } from '@regression-gate/runner';
+import { DETERMINISTIC_SCORERS, scoreRun } from '@regression-gate/scorers';
+import type { DatasetCase } from '@regression-gate/core';
 import { loadDotEnv } from './env.js';
+import { DEFAULT_PATHS, printComparison, runComparison } from './compare-cmd.js';
+import { CURRENT_SUITE_VERSION } from './run-records.js';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const PROMPT_FILE = resolve(REPO_ROOT, 'prompts/email-classifier/v1.yaml');
+const DEFAULT_PROMPT_FILE = resolve(REPO_ROOT, 'prompts/email-classifier/v1.yaml');
 const DATASET_DIR = resolve(REPO_ROOT, 'datasets/support-emails');
 
 // ---------------------------------------------------------------------------
@@ -27,7 +31,7 @@ const DATASET_DIR = resolve(REPO_ROOT, 'datasets/support-emails');
 // ---------------------------------------------------------------------------
 
 function cmdHash(): void {
-  const prompt = loadPromptFile(PROMPT_FILE);
+  const prompt = loadPromptFile(DEFAULT_PROMPT_FILE);
   const dataset = loadDataset(DATASET_DIR);
 
   console.log(
@@ -53,6 +57,9 @@ function cmdHash(): void {
 // ---------------------------------------------------------------------------
 
 interface RunFlags {
+  prompt?: string;
+  /** Requests per minute to the provider; cache hits don't count. */
+  rpm?: number;
   limit?: number;
   maxCost?: number;
   concurrency?: number;
@@ -64,6 +71,12 @@ function parseRunFlags(argv: string[]): RunFlags {
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     switch (arg) {
+      case '--prompt':
+        flags.prompt = argv[++i];
+        break;
+      case '--rpm':
+        flags.rpm = Number(argv[++i]);
+        break;
       case '--limit':
         flags.limit = Number(argv[++i]);
         break;
@@ -102,7 +115,7 @@ async function cmdRun(argv: string[]): Promise<void> {
 
   // The prompt names its provider, so load it first: that decides which
   // API key this run needs.
-  const prompt = loadPromptFile(PROMPT_FILE);
+  const prompt = loadPromptFile(flags.prompt ? resolve(flags.prompt) : DEFAULT_PROMPT_FILE);
   const keyEnv = PROVIDER_API_KEY_ENV[prompt.config.model.provider];
 
   if (!flags.replay && !process.env[keyEnv]) {
@@ -133,7 +146,10 @@ async function cmdRun(argv: string[]): Promise<void> {
     `model    ${prompt.config.model.provider}/${prompt.config.model.id}  temperature=${prompt.config.model.temperature}` +
       (prompt.config.model.seed !== undefined ? `  seed=${prompt.config.model.seed}` : ''),
   );
-  console.log(`mode     ${flags.replay ? 'replay (cache only, no network calls)' : 'live'}`);
+  console.log(
+    `mode     ${flags.replay ? 'replay (cache only, no network calls)' : 'live'}` +
+      (flags.rpm ? `  rate limit ${flags.rpm} requests/min` : ''),
+  );
   console.log('');
 
   const cache = new FileCache(resolve(REPO_ROOT, '.cache/llm'));
@@ -149,6 +165,7 @@ async function cmdRun(argv: string[]): Promise<void> {
     replay: flags.replay,
     concurrency: flags.concurrency,
     maxCostUsd: flags.maxCost,
+    beforeNetworkCall: flags.rpm ? createRateLimiter(flags.rpm) : undefined,
     onProgress: (result, index, total) => console.log(formatProgressLine(result, index, total)),
   });
 
@@ -164,13 +181,25 @@ async function cmdRun(argv: string[]): Promise<void> {
     console.log('⚠ aborted early: running cost exceeded --max-cost — remaining cases were skipped');
   }
 
+  // Score from the stored outputs. Deterministic scorers are free and
+  // instant; the LLM judge will join them here.
+  const casesByKey = new Map<string, DatasetCase>(dataset.cases.map((c) => [c.case.case_key, c.case]));
+  const scores = await scoreRun(summary.results, casesByKey, DETERMINISTIC_SCORERS);
+  console.log('');
+  for (const scorer of DETERMINISTIC_SCORERS) {
+    const rows = scores.filter((r) => r.scorer === scorer.name);
+    const passed = rows.filter((r) => r.passed).length;
+    const rate = rows.length ? ((passed / rows.length) * 100).toFixed(1) : '—';
+    console.log(`${scorer.name.padEnd(16)}${passed}/${rows.length} passed (${rate}%)${scorer.gating ? '  [gating]' : ''}`);
+  }
+
   // run_key per plan §5: sha256(prompt | dataset | model | params | judge | suite).
-  // Judge and suite don't exist until Day 4, so this is a provisional key —
-  // it will get wider once scoring lands.
+  // The judge joins it when it exists.
   const runKey = contentHash({
     prompt: prompt.contentHash,
     dataset: dataset.datasetHash,
     model: prompt.config.model,
+    suite: CURRENT_SUITE_VERSION,
   });
 
   const runsDir = resolve(REPO_ROOT, '.runs');
@@ -190,6 +219,7 @@ async function cmdRun(argv: string[]): Promise<void> {
         },
         dataset: { name: dataset.manifest.name, content_hash: dataset.datasetHash },
         model: prompt.config.model,
+        suite_version: CURRENT_SUITE_VERSION,
         replay: flags.replay,
         started_at: new Date(startedAt).toISOString(),
         elapsed_ms: elapsedMs,
@@ -202,6 +232,7 @@ async function cmdRun(argv: string[]): Promise<void> {
           aborted_on_cost_cap: summary.abortedOnCostCap,
         },
         results: summary.results,
+        scores,
       },
       null,
       2,
@@ -210,7 +241,8 @@ async function cmdRun(argv: string[]): Promise<void> {
 
   console.log('');
   console.log(`run record: ${recordPath}`);
-  console.log('  (Day 2-3 stand-in for the eval_runs/case_results tables Postgres owns from Day 5)');
+  console.log('  (stand-in for the eval_runs/case_results/scores tables Postgres owns from Day 5)');
+  console.log('  next: `pnpm evalctl compare` to diff it against the previous comparable run');
 
   if (summary.errorCount > 0 || summary.abortedOnCostCap) {
     process.exitCode = 1;
@@ -221,16 +253,38 @@ async function cmdRun(argv: string[]): Promise<void> {
 // dispatch
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// compare / gate (Days 6-7, moved ahead of the judge)
+// ---------------------------------------------------------------------------
+
+async function cmdCompare(argv: string[]): Promise<void> {
+  const paths = DEFAULT_PATHS(REPO_ROOT);
+  printComparison(await runComparison('compare', argv, paths), paths.datasetDir);
+}
+
+/** compare, then exit 1 on a fail verdict or an infrastructure failure, so a required CI check goes red. */
+async function cmdGate(argv: string[]): Promise<void> {
+  const paths = DEFAULT_PATHS(REPO_ROOT);
+  const result = await runComparison('gate', argv, paths);
+  printComparison(result, paths.datasetDir);
+  const { comparison } = result;
+  if (comparison.status === 'infra_failed' || comparison.verdict === 'fail') {
+    console.log('');
+    console.log('gate: blocking (exit 1)');
+    process.exitCode = 1;
+  }
+}
+
 const IMPLEMENTED: Record<string, (argv: string[]) => void | Promise<void>> = {
   hash: cmdHash,
   run: cmdRun,
+  compare: cmdCompare,
+  gate: cmdGate,
 };
 
 // Named per the full CLI surface in the architecture plan (§12) — each
 // lands on the day its underlying subsystem is built.
 const PLANNED = new Set([
-  'compare', // Day 6-7: baseline resolution + comparator + verdict
-  'gate', // Day 6-7: exit 1 on `fail`, reads gate.config.yaml
   'promote', // Day 9: move the baseline pointer
   'rescore', // Day 6-7: re-score a baseline's stored outputs under a new judge
   'drift', // Day 10: EWMA + Page-Hinkley over run_scorecards
@@ -256,7 +310,9 @@ async function main(): Promise<void> {
         `available now: ${Object.keys(IMPLEMENTED).join(', ')}`,
         `planned:       ${[...PLANNED].join(', ')}`,
         '',
-        'evalctl run [--limit N] [--max-cost USD] [--concurrency N] [--replay]',
+        'evalctl run [--prompt FILE] [--limit N] [--max-cost USD] [--concurrency N] [--rpm N] [--replay]',
+        'evalctl compare [--current RUN] [--baseline RUN]',
+        'evalctl gate    [--current RUN] [--baseline RUN]   # exit 1 on fail',
       ].join('\n'),
     );
     process.exitCode = 1;

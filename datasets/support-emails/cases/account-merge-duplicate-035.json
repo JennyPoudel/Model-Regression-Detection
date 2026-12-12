@@ -1,0 +1,19 @@
+{
+  "case_key": "account-merge-duplicate-035",
+  "input": {
+    "subject": "I have two accounts by mistake",
+    "body": "I think I accidentally made two accounts, one when I signed up with Google and one with my work email. My projects are split between them and it's driving me mad. Can you merge them into the Google one?"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer accidentally created two accounts, one through Google sign-in and one with a work email, and wants them merged into the Google one."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "merge",
+    "duplicate-account"
+  ],
+  "notes": "Account administration request. 'Projects are split' could read as a data or technical problem, but merging accounts is account work.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

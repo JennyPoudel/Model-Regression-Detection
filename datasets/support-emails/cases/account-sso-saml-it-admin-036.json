@@ -1,0 +1,21 @@
+{
+  "case_key": "account-sso-saml-it-admin-036",
+  "input": {
+    "subject": "SSO login broken for all staff after IdP cert renewal",
+    "body": "Since we renewed the SAML signing certificate in Okta this morning, none of our 140 employees can sign in through SSO; they get 'Invalid assertion signature'. I uploaded the new certificate in your admin console under Security > SSO. Password login is disabled for our org, so nobody can get in. Urgent."
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer's IT admin says none of their 140 employees can sign in through SSO since they renewed the SAML certificate, so the whole organisation is locked out."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "sso",
+    "it-admin",
+    "enterprise",
+    "urgent"
+  ],
+  "notes": "Truly on the account/technical line: the cause is a configuration or verification issue, but the symptom and the ask are login access. Labelled account to match the existing 2FA case (account-vs-technical-ambiguous-010), so the two boundary cases stay consistent.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

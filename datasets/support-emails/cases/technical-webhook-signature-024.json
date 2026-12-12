@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-webhook-signature-024",
+  "input": {
+    "subject": "Webhook signatures failing since we rotated the secret in account settings",
+    "body": "After rotating the webhook signing secret in Account Settings > Security on Monday, every webhook delivery fails our signature check. We updated the secret in our env and redeployed. Our verifier computes HMAC-SHA256 over the raw body; it worked for 18 months before the rotation. Is the old secret still being used to sign, or did the signing scheme change?"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer's webhook signature checks have failed on every delivery since they rotated the signing secret, and they want to know if the old secret or a new signing scheme is being used."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "developer",
+    "webhooks",
+    "distractor-keyword"
+  ],
+  "notes": "'Account Settings > Security' and 'rotated secret' are strong account/security keywords, but the problem is a broken integration, so technical.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

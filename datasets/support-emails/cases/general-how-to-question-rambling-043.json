@@ -1,0 +1,20 @@
+{
+  "case_key": "general-how-to-question-rambling-043",
+  "input": {
+    "subject": "volunteers and templates question",
+    "body": "Good afternoon! I coordinate about 40 volunteers at our community food bank and one of our younger volunteers set us up with your app last spring, which has honestly been wonderful for scheduling the Saturday distributions. My question, and I apologise if this is obvious, is whether there is a way for me to make one master checklist for the pantry opening routine and have it show up for every volunteer, rather than me copying it into each person's page one at a time, which is what I have been doing every week and it takes me most of a Sunday evening. Everything works fine, I just suspect I'm doing it the hard way! Many thanks, Bernadette"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer, a food bank volunteer coordinator, asks whether they can make one master checklist that appears for all their volunteers instead of copying it to each person."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "how-to",
+    "long",
+    "nonprofit"
+  ],
+  "notes": "Long, rambling how-to question. She says nothing is broken, so general, not technical. Checks the summary compresses a paragraph into one specific sentence.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

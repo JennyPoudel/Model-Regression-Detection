@@ -89,6 +89,12 @@ export interface GatewayOptions {
    * pass your own, or omit it to disable coalescing entirely.
    */
   inFlight?: Map<string, Promise<GatewayCallResult<unknown>>>;
+  /**
+   * Awaited before every network attempt, retries included, and never on a
+   * cache hit. Pass a createRateLimiter() to stay under a provider's
+   * requests-per-minute cap.
+   */
+  beforeNetworkCall?: () => Promise<void>;
 }
 
 const RETRYABLE_STATUS = new Set([408, 409, 425, 429, 500, 502, 503, 504]);
@@ -171,10 +177,19 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
   const sleep = options.sleep ?? realSleep;
   const maxRetries = options.maxRetries ?? 3;
   const startedAt = Date.now();
+  // Time spent queueing for a rate-limit slot is not the model's latency.
+  // It's subtracted, so latency_ms means the same thing with or without --rpm.
+  let queuedMs = 0;
+  const elapsed = () => Date.now() - startedAt - queuedMs;
 
   const promise = (async (): Promise<GatewayCallResult<z.infer<TSchema>>> => {
     for (let attempt = 0; ; attempt++) {
       try {
+        if (options.beforeNetworkCall) {
+          const queuedAt = Date.now();
+          await options.beforeNetworkCall();
+          queuedMs += Date.now() - queuedAt;
+        }
         const result = await options.client.generate({
           provider: request.provider,
           model: request.model,
@@ -210,7 +225,7 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
           rawOutput: result.rawText,
           parseOk: true,
           cacheHit: false,
-          latencyMs: Date.now() - startedAt,
+          latencyMs: elapsed(),
           promptTokens: result.promptTokens,
           completionTokens: result.completionTokens,
           costUsd,
@@ -238,7 +253,7 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
             rawOutput: error.rawText,
             parseOk: false,
             cacheHit: false,
-            latencyMs: Date.now() - startedAt,
+            latencyMs: elapsed(),
             promptTokens: error.promptTokens,
             completionTokens: error.completionTokens,
             costUsd: estimateCostUsd(request.model, error.promptTokens, error.completionTokens),
@@ -256,7 +271,7 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
           rawOutput: null,
           parseOk: false,
           cacheHit: false,
-          latencyMs: Date.now() - startedAt,
+          latencyMs: elapsed(),
           promptTokens: 0,
           completionTokens: 0,
           costUsd: 0,

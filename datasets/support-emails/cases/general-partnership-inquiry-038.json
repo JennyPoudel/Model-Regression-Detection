@@ -1,0 +1,19 @@
+{
+  "case_key": "general-partnership-inquiry-038",
+  "input": {
+    "subject": "Partnership opportunity – integrating with Tallyfold",
+    "body": "Hi there, I lead partnerships at Tallyfold, a bookkeeping platform for freelancers with around 60k users. We think an integration between our products would be valuable for both sides. Would someone on your partnerships or BD team be open to a 30-minute call in the next couple of weeks?"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "A partnerships lead from a bookkeeping platform proposes an integration and asks for a call with the partnerships team."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "business-development",
+    "not-a-customer"
+  ],
+  "notes": "Not a support request at all. Easy general control case; the summary should describe a proposal, not a problem.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

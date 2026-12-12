@@ -1,0 +1,20 @@
+{
+  "case_key": "account-gdpr-data-deletion-034",
+  "input": {
+    "subject": "Request under Article 17 GDPR",
+    "body": "I am exercising my right to erasure under Article 17 of the GDPR. Please delete all personal data you hold about me, including my account, usage logs, and any data shared with third-party processors, and confirm in writing within one month as required by law."
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer is invoking their GDPR right to erasure and wants their account and all their personal data deleted, including data held by third-party processors, with written confirmation within one month."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "gdpr",
+    "legal",
+    "deletion"
+  ],
+  "notes": "Legal/privacy request with no obvious category keyword. Could read as general, but it is an account-closure-plus-deletion request, so account under the prompt's definitions.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

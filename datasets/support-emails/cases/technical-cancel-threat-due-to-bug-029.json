@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-cancel-threat-due-to-bug-029",
+  "input": {
+    "subject": "Fix the upload freeze or I'm cancelling",
+    "body": "For two weeks now the app freezes every time I upload a file bigger than about 20MB. I pay for the Pro plan specifically for large uploads. If this isn't fixed by the end of the month I'm cancelling my subscription."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Pro customer says the app has frozen on uploads over about 20MB for two weeks and they will cancel their subscription if it isn't fixed by month end."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "churn-risk",
+    "cancel-threat",
+    "must-pass"
+  ],
+  "notes": "The prompt explicitly rules this boundary: a cancellation threat conditional on a bug is technical, because the fix is what's being asked for. Tagged must-pass so the gate catches any prompt edit that breaks that rule.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

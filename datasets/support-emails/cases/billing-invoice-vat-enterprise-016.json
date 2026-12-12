@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-invoice-vat-enterprise-016",
+  "input": {
+    "subject": "Request for corrected invoice – PO 4471-B",
+    "body": "Dear Accounts Team,\n\nPlease be advised that invoice INV-20931 dated 1 November was issued to an individual name rather than our registered entity. For our accounts payable process to proceed, we require the invoice to be reissued to Halvorsen Maritime AS with our VAT number NO 914 228 337 MVA and purchase order reference 4471-B.\n\nWe are unable to release payment until a compliant invoice is received.\n\nKind regards,\nIngrid Solberg\nProcurement Officer"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer needs an invoice reissued to their company's legal name with their VAT number and PO reference before they can pay it."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "enterprise",
+    "formal",
+    "invoice"
+  ],
+  "notes": "Formal procurement register with no emotional cues and a lot of reference numbers; tests that the summary keeps the actionable ask (reissue to entity with VAT/PO) and drops the noise.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

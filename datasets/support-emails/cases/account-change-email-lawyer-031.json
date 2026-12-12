@@ -1,0 +1,19 @@
+{
+  "case_key": "account-change-email-lawyer-031",
+  "input": {
+    "subject": "Change of login email address",
+    "body": "To whom it may concern,\n\nI have recently moved from Barker & Lowe LLP to Dunmore Partners. Please update the email address associated with my account from j.okafor@barkerlowe.example to j.okafor@dunmore.example. I retain access to the former address until 31 December.\n\nYours faithfully,\nJ. Okafor"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer wants their account's login email changed from their old firm's address to their new one, and can still access the old address until 31 December."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "formal",
+    "email-change"
+  ],
+  "notes": "Formal register, easy account case. The deadline detail is useful for the support agent, so a good summary keeps it.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

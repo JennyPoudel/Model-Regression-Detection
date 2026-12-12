@@ -4,3 +4,4 @@ export * from './model-client.js';
 export * from './gateway.js';
 export * from './classifier.js';
 export * from './runner.js';
+export * from './rate-limit.js';

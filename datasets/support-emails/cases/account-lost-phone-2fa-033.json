@@ -1,0 +1,20 @@
+{
+  "case_key": "account-lost-phone-2fa-033",
+  "input": {
+    "subject": "Lost my phone abroad – locked out",
+    "body": "My phone was stolen in Lisbon yesterday and now I can't log in because the 2FA codes went to the authenticator on that phone. I didn't save the backup codes. I'm travelling for another 10 days and need access to my files for a client meeting on Thursday. How can I verify my identity another way?"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer can't log in because their phone with the authenticator app was stolen and they have no backup codes, and they need another way to verify their identity before Thursday."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "2fa",
+    "urgent",
+    "travel"
+  ],
+  "notes": "Clear account-access case with urgency. The theft and travel context shouldn't push the summary to repeat the drama.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

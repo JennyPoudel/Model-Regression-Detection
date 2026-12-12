@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-price-increase-angry-caps-018",
+  "input": {
+    "subject": "PRICE HIKE?!?!",
+    "body": "I JUST GOT CHARGED $24 INSTEAD OF $15. NOBODY TOLD ME ABOUT THIS. I HAVE BEEN A CUSTOMER FOR FOUR YEARS AND THIS IS HOW YOU TREAT ME?? EITHER YOU KEEP ME ON THE OLD PRICE OR I AM GONE. AND I WANT THE $9 DIFFERENCE BACK FOR THIS MONTH."
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Long-time customer was charged a higher price without expecting it and wants to keep their old rate and get this month's difference refunded."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "all-caps",
+    "churn-risk",
+    "price-change"
+  ],
+  "notes": "All-caps anger and a churn threat. The summary must state both asks (keep old price, refund the difference) without copying the shouting.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

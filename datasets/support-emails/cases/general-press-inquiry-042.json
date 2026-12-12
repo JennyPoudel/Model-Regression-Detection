@@ -1,0 +1,19 @@
+{
+  "case_key": "general-press-inquiry-042",
+  "input": {
+    "subject": "Media request: comment on remote-work tools piece",
+    "body": "Hello, I'm a reporter at The Northern Ledger working on a feature about remote-work software for small businesses. Could someone from your company provide a short comment or be available for a 15-minute interview before Wednesday's deadline?"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "A reporter asks for a comment or a short interview for an article about remote-work software, with a Wednesday deadline."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "press",
+    "not-a-customer"
+  ],
+  "notes": "Press inquiry. An easy general case.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

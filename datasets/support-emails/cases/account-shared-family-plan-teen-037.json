@@ -1,0 +1,19 @@
+{
+  "case_key": "account-shared-family-plan-teen-037",
+  "input": {
+    "subject": "Remove my son from our family account",
+    "body": "Hi, my son is 17 and has been using our family account but he's moving out for college. I want to remove his access and make sure he can't see the shared folders anymore. He'll get his own account. I'm the account owner. Thanks, Rachel"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Account owner wants to remove their son's access to the family account and shared folders because he is moving out."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "family-plan",
+    "access-removal"
+  ],
+  "notes": "'Family plan' can pull toward billing, but nothing about payment changes; the ask is to remove a user's access.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

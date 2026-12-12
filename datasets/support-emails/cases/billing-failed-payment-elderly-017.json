@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-failed-payment-elderly-017",
+  "input": {
+    "subject": "Your email about my payment",
+    "body": "Hello, I hope this reaches the right person. I received an email this morning saying my payment did not go through and I am quite worried I will lose all my recipes that my late husband typed up for me. I did get a new bank card in the post last month because the old one expired, is that the reason? I am not very good with computers so if you could tell me in simple steps how to put the new card in I would be very grateful. Thank you dear. Margaret"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer's payment failed, likely because their card expired, and they want simple instructions for updating their card details."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "elderly",
+    "non-technical",
+    "payment-method"
+  ],
+  "notes": "Polite, rambling, emotionally loaded but the request is a plain payment-method update. Checks the summary stays factual and doesn't mirror the worry about losing recipes.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

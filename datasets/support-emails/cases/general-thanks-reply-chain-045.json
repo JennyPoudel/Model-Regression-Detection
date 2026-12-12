@@ -1,0 +1,20 @@
+{
+  "case_key": "general-thanks-reply-chain-045",
+  "input": {
+    "subject": "Re: Refund for duplicate charge [#48213]",
+    "body": "thanks!! all sorted 🙂\n\nOn Mon 8 Dec, Support wrote:\n> Hi Sam, we've refunded the duplicate charge of $19.99 to your card. It should appear in 3-5 business days. Let us know if there's anything else.\n>\n> On Sat 6 Dec, Sam wrote:\n> > I was charged twice this month, can I get one of them refunded?"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer replies to thank support and confirm their already-refunded duplicate charge issue is resolved, with no new request."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "reply-chain",
+    "quoted-text",
+    "no-action"
+  ],
+  "notes": "The new text is just 'thanks!! all sorted'; every billing keyword is in the quoted history. A model that classifies the whole thread says billing and reopens a closed issue.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

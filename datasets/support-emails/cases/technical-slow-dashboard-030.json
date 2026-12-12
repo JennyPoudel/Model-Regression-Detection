@@ -1,0 +1,18 @@
+{
+  "case_key": "technical-slow-dashboard-030",
+  "input": {
+    "subject": "Dashboard very slow since last week",
+    "body": "Hi team, since last Tuesday our main dashboard takes around 30 seconds to load, it used to be 2-3 seconds. Same on Chrome and Edge, office and home network. Our account has about 200 projects. Thanks, Lina (Operations)"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer's main dashboard has taken about 30 seconds to load since last Tuesday instead of 2–3 seconds, across browsers and networks."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "performance"
+  ],
+  "notes": "Clean, well-written performance report. An easy control for the technical category to balance the hard cases.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

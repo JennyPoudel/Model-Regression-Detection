@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-chargeback-threat-019",
+  "input": {
+    "subject": "Disputing this charge with my bank",
+    "body": "Your 'free trial' turned into a $199 annual charge and I never used the product, I couldn't even log in for most of the trial because your login page kept spinning. I'm not paying for something I never got to use. Refund me in full by Friday or I'm filing a chargeback with my bank."
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer was charged $199 when a free trial converted to an annual plan they say they never used, and wants a full refund before they file a chargeback."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "chargeback",
+    "trial-conversion",
+    "distractor-keyword"
+  ],
+  "notes": "The login complaint is a distractor that pulls toward account/technical. The customer isn't asking for the login to be fixed; they want their money back, so billing.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

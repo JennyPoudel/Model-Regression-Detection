@@ -1,0 +1,21 @@
+{
+  "case_key": "account-deceased-relative-032",
+  "input": {
+    "subject": "My father's account",
+    "body": "Hello. My father passed away three weeks ago. He used your service for his photography and I would like to download his photos for the family and then close his account. I don't have his password. Also, please stop the monthly charges to his card. I can provide the death certificate if needed. Thank you, Amara"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer's father has died and they want to get into his account to download his photos and then close it, and to stop the monthly charges."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "bereavement",
+    "sensitive",
+    "multi-request",
+    "distractor-keyword"
+  ],
+  "notes": "Sensitive and has several requests. Stopping charges pulls toward billing, but the main need (access to a deceased user's account, then closure) is account, which matches the prompt's 'account closure is account even if it mentions billing' rule.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

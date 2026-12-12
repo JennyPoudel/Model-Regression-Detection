@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-annual-prorate-refund-020",
+  "input": {
+    "subject": "Dropping from 12 seats to 5",
+    "body": "Hi, I run a small bakery and we went from 12 staff on the scheduling plan down to 5 after the summer season. We paid annually in March. Can we reduce to 5 seats now and get credit or a partial refund for the 7 seats we won't use for the rest of the year? Thanks, Dev"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Small-business customer on an annual plan wants to cut from 12 seats to 5 and get prorated credit or a refund for the unused seats."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "small-business",
+    "seats",
+    "proration"
+  ],
+  "notes": "Seat changes sound like account administration, but the actual question is about money for unused seats.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

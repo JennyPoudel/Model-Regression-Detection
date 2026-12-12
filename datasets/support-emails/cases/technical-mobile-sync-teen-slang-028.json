@@ -1,0 +1,21 @@
+{
+  "case_key": "technical-mobile-sync-teen-slang-028",
+  "input": {
+    "subject": "notes not syncing??",
+    "body": "ok so my notes r not syncing between my phone n my laptop like at all. wrote a whole essay on my phone last nite n its just not there on the laptop?? ive logged out n back in like 5 times. pls help its due tmrw 😭"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer's notes aren't syncing from their phone to their laptop, so an essay written on the phone is missing, and signing out and back in didn't help."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "slang",
+    "informal",
+    "mobile",
+    "emoji"
+  ],
+  "notes": "Heavy slang and abbreviations. 'Logged out n back in' could pull toward account, but they can sign in fine; sync is what's broken.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

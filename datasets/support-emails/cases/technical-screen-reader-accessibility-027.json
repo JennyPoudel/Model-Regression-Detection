@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-screen-reader-accessibility-027",
+  "input": {
+    "subject": "Cannot submit new contact form with screen reader",
+    "body": "I am blind and use NVDA with Firefox. On the redesigned 'New contact' form, after the Notes field the focus jumps straight back to the top of the page, so I can never reach the Save button with the keyboard. The old form worked fine. I have 30 contacts to enter this week."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer using a screen reader can't reach the Save button on the redesigned New contact form because keyboard focus jumps back to the top after the Notes field."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "accessibility",
+    "screen-reader",
+    "regression"
+  ],
+  "notes": "Accessibility bug report from an assistive-technology user. Checks the summary keeps the specific detail (focus trap after Notes) rather than a vague 'form is broken'.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

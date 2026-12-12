@@ -1,0 +1,25 @@
+# Gate thresholds (plan §6). Read ONLY by the decision plane (packages/compare):
+# change a number here and `evalctl compare` re-decides any stored run
+# instantly, with no new model calls.
+
+# A gating scorer's pass rate dropping by this many percentage points or more
+# is a warning; a fail if McNemar's exact test also gives p < alpha.
+warn_drop_pp: 3
+# Dropping by this much or more fails whatever the p-value. That's a policy
+# claim, not a statistical one: at n = 45 the 95% interval on a pass rate is
+# about ±7 points, so no single-digit drop is statistically "real" here.
+fail_drop_pp: 8
+alpha: 0.05
+
+# More errored (excluded) cases than this means an infrastructure failure,
+# reported as one, with no quality verdict.
+max_excluded_fraction: 0.1
+
+# Scorers that must pass on every case: any failure fails the gate.
+require_perfect:
+  - schema_valid
+
+# Cases with this tag may never regress on a gating scorer.
+must_pass_tag: must-pass
+
+bootstrap_seed: 7

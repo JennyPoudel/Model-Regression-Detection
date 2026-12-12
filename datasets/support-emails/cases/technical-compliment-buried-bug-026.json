@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-compliment-buried-bug-026",
+  "input": {
+    "subject": "You guys are the best!!",
+    "body": "Just wanted to say I've tried every planner app out there and yours is the only one that stuck. The new widgets are gorgeous and the weekly review feature genuinely changed how I work. Recommended you to my whole team! Only tiny thing: since the last update every event I sync from Google Calendar shows up twice. Anyway, keep up the amazing work!!"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Happy customer reports that since the last update every event synced from Google Calendar appears twice."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "compliment",
+    "buried-request",
+    "sentiment-trap"
+  ],
+  "notes": "Inverse of the sarcasm case: overwhelmingly positive tone hides a real bug in one sentence. A model that classifies by sentiment says general; the actionable request is technical.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

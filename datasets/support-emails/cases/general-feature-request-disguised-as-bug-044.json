@@ -1,0 +1,20 @@
+{
+  "case_key": "general-feature-request-disguised-as-bug-044",
+  "input": {
+    "subject": "BUG: no Excel export",
+    "body": "BUG REPORT: There is no option to export reports to Excel (.xlsx). Only PDF and CSV are available. Expected behaviour: an 'Export to Excel' button next to the PDF button. Severity: high for our finance team."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer reports as a bug that reports can't be exported to Excel, only PDF and CSV, and asks for an Export to Excel option for their finance team."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "feature-request",
+    "mislabelled",
+    "bug-report-format"
+  ],
+  "notes": "Formatted like a bug report, but nothing is broken: it's a missing feature. Tests that the model looks past the 'BUG' framing. Arguable; labelled general under the prompt's definitions (feature requests are general).",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

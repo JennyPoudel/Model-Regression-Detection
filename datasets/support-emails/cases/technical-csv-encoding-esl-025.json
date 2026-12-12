@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-csv-encoding-esl-025",
+  "input": {
+    "subject": "Export file have wrong letters",
+    "body": "Hello, when I am exporting my clients list to CSV, all names with accent are broken. For example 'José' become 'JosÃ©' and 'Müller' become 'MÃ¼ller'. Before it was working good. I am using Excel on Windows for open it. Please can you help, I need send this list to my boss today."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer's CSV export shows accented names as garbled characters when opened in Excel on Windows, which used to work, and they need it fixed today."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "esl",
+    "export",
+    "encoding"
+  ],
+  "notes": "Non-native English with grammar errors and mojibake inside the body. Checks the model isn't confused by odd characters and produces a clean, correct summary.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

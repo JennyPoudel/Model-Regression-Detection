@@ -1,0 +1,19 @@
+{
+  "case_key": "general-job-application-misrouted-040",
+  "input": {
+    "subject": "Application – Senior Frontend Engineer",
+    "body": "Dear Hiring Manager,\n\nPlease find my application for the Senior Frontend Engineer role advertised on your careers page. I have eight years of experience with React and TypeScript, most recently leading the design-system team at a fintech startup. My CV and portfolio are linked below.\n\nBest regards,\nKenji Watanabe"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Sender submitted a job application for the Senior Frontend Engineer role to the support inbox, which is the wrong place for it."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "misrouted",
+    "not-a-customer"
+  ],
+  "notes": "Misdirected email. 'Frontend engineer' and 'React' are technical-sounding keywords. A good summary also notes it reached the wrong inbox, which is the actionable fact.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

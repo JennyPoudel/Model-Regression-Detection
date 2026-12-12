@@ -1,0 +1,19 @@
+{
+  "case_key": "general-dark-mode-request-emoji-039",
+  "input": {
+    "subject": "dark mode pls 🌙🙏",
+    "body": "love the app 😍😍 but my eyes are dying at night 💀 any chance of a dark mode??? would literally pay extra 🙏🌙✨"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer asks for a dark mode feature so the app is easier to use at night."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "feature-request",
+    "emoji"
+  ],
+  "notes": "Emoji-heavy feature request. 'Would pay extra' is a weak billing distractor; the request is a feature.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}

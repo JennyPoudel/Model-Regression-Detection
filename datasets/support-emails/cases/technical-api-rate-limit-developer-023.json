@@ -1,0 +1,20 @@
+{
+  "case_key": "technical-api-rate-limit-developer-023",
+  "input": {
+    "subject": "Getting 429s well under documented rate limit",
+    "body": "Our integration is receiving HTTP 429 from /v2/events at roughly 40 req/min, while the docs state a limit of 300 req/min per key. Sample response header: `x-ratelimit-remaining: 0` on the very first request after a 10-minute idle period. Started around 14:00 UTC yesterday, no deploys on our side. Key prefix pk_live_8f2. Can you check whether our key is on the wrong limit tier?"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Developer's API key gets HTTP 429 rate-limit errors at about 40 requests per minute, far below the documented 300, and they want the key's limit tier checked."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "developer",
+    "api",
+    "jargon"
+  ],
+  "notes": "Dense technical jargon and log details. 'Limit tier' could pull toward billing, but this is an API malfunction.",
+  "added_in": "2026-12-12",
+  "source": "handwritten"
+}
