@@ -10,6 +10,8 @@ function makeEntry(overrides: Partial<CacheEntry> = {}): CacheEntry {
     provider: 'openai',
     model: 'gpt-4o-mini-2024-07-18',
     response: { category: 'billing', summary: 'test' },
+    rawOutput: '{"category":"billing","summary":"test"}',
+    parseOk: true,
     promptTokens: 100,
     completionTokens: 20,
     createdAt: '2026-09-16T00:00:00.000Z',

@@ -147,3 +147,31 @@ describe('runDataset — cost cap', () => {
     expect(summary.errorCount).toBe(0);
   });
 });
+
+describe('runDataset — schema violations vs infrastructure errors', () => {
+  it('counts them separately and keeps raw_output on every answered case', async () => {
+    const cache = new InMemoryCache();
+    // case 0: good answer · case 1: schema violation · case 2: provider error
+    const client = new FakeModelClient((index) => {
+      if (index === 1) return { schemaViolation: { rawText: 'not json at all' } };
+      if (index === 2) return { error: { message: 'bad key', statusCode: 401 } };
+      return { object: { category: 'general', summary: 'ok' } };
+    });
+
+    const summary = await runDataset(PROMPT, makeCases(3), {
+      cache,
+      client,
+      sleep: instantSleep,
+      concurrency: 1, // fixed order so the script index maps to the case
+    });
+
+    expect(summary.parseFailureCount).toBe(1);
+    expect(summary.errorCount).toBe(1);
+
+    const [good, violated, errored] = summary.results;
+    expect(good).toMatchObject({ parse_ok: true, error: undefined });
+    expect(good!.raw_output).not.toBeNull();
+    expect(violated).toMatchObject({ parse_ok: false, output: null, raw_output: 'not json at all', error: undefined });
+    expect(errored).toMatchObject({ parse_ok: false, raw_output: null, error: 'bad key' });
+  });
+});

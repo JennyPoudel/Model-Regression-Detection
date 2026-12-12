@@ -83,6 +83,9 @@ function formatProgressLine(result: CaseRunResult, index: number, total: number)
     return `${n} ✗ ${result.case_key}  ${result.error}`;
   }
   const via = result.cacheHit ? 'cache' : 'api  ';
+  if (!result.parse_ok) {
+    return `${n} ⚠ ${result.case_key}  (${via}) schema violation: the model's answer didn't match EmailTriage`;
+  }
   const cost = result.cacheHit ? '' : `  $${result.costUsd.toFixed(6)}`;
   return `${n} ✓ ${result.case_key}  (${via}) ${String(result.latencyMs).padStart(5)}ms${cost}`;
 }
@@ -142,7 +145,8 @@ async function cmdRun(argv: string[]): Promise<void> {
   console.log(`ran ${summary.results.length} cases in ${elapsedMs}ms`);
   console.log(`cache hit rate: ${(summary.cacheHitRate * 100).toFixed(0)}%`);
   console.log(`total cost:     $${summary.totalCostUsd.toFixed(6)}`);
-  console.log(`errors:         ${summary.errorCount}`);
+  console.log(`errors:         ${summary.errorCount}  (infrastructure, excluded from comparison)`);
+  console.log(`schema fails:   ${summary.parseFailureCount}  (model output, scored as failures)`);
   if (summary.abortedOnCostCap) {
     console.log('⚠ aborted early: running cost exceeded --max-cost — remaining cases were skipped');
   }
@@ -181,6 +185,7 @@ async function cmdRun(argv: string[]): Promise<void> {
           cache_hit_rate: summary.cacheHitRate,
           total_cost_usd: summary.totalCostUsd,
           error_count: summary.errorCount,
+          parse_failure_count: summary.parseFailureCount,
           aborted_on_cost_cap: summary.abortedOnCostCap,
         },
         results: summary.results,

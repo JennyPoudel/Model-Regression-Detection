@@ -25,7 +25,15 @@ import type { GatewayCallResult, GatewayOptions } from './gateway.js';
 
 export interface CaseRunResult {
   case_key: string;
+  /** Validated output. null when parse_ok is false or the case errored. */
   output: unknown | null;
+  /** What the model produced, as text. Needed to re-score under a new judge (plan Decision 04). */
+  raw_output: string | null;
+  /**
+   * false with no `error` means the model answered but violated the schema.
+   * That's a scoreable failure for schema_valid, not an exclusion.
+   */
+  parse_ok: boolean;
   cacheHit: boolean;
   latencyMs: number;
   promptTokens: number;
@@ -39,7 +47,10 @@ export interface RunSummary {
   results: CaseRunResult[];
   totalCostUsd: number;
   cacheHitRate: number;
+  /** Infrastructure failures: these cases are excluded from comparison. */
   errorCount: number;
+  /** The model answered but violated the schema: these count as failures. */
+  parseFailureCount: number;
   abortedOnCostCap: boolean;
 }
 
@@ -74,6 +85,8 @@ export async function runDataset(
         const skipped: CaseRunResult = {
           case_key: entry.case.case_key,
           output: null,
+          raw_output: null,
+          parse_ok: false,
           cacheHit: false,
           latencyMs: 0,
           promptTokens: 0,
@@ -94,6 +107,8 @@ export async function runDataset(
       const caseResult: CaseRunResult = {
         case_key: entry.case.case_key,
         output: result.data,
+        raw_output: result.rawOutput,
+        parse_ok: result.parseOk,
         cacheHit: result.cacheHit,
         latencyMs: result.latencyMs,
         promptTokens: result.promptTokens,
@@ -113,12 +128,14 @@ export async function runDataset(
   const totalCostUsd = results.reduce((sum, r) => sum + r.costUsd, 0);
   const cacheHits = results.filter((r) => r.cacheHit).length;
   const errorCount = results.filter((r) => r.error).length;
+  const parseFailureCount = results.filter((r) => !r.error && !r.parse_ok).length;
 
   return {
     results,
     totalCostUsd,
     cacheHitRate: results.length ? cacheHits / results.length : 0,
     errorCount,
+    parseFailureCount,
     abortedOnCostCap,
   };
 }

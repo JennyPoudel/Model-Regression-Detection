@@ -6,11 +6,18 @@
  * limit actually limits — deterministically, in milliseconds, for $0.
  */
 import type { z } from 'zod';
-import type { GenerateArgs, GenerateResult, ModelClient } from '../src/model-client.js';
+import {
+  SchemaViolationError,
+  type GenerateArgs,
+  type GenerateResult,
+  type ModelClient,
+} from '../src/model-client.js';
 
 export type FakeOutcome<T> =
   | { object: T; promptTokens?: number; completionTokens?: number }
-  | { error: { message: string; statusCode?: number } };
+  | { error: { message: string; statusCode?: number } }
+  /** The model answered, but its answer doesn't match the schema. */
+  | { schemaViolation: { rawText: string } };
 
 export class FakeModelClient implements ModelClient {
   calls = 0;
@@ -37,8 +44,17 @@ export class FakeModelClient implements ModelClient {
         err.statusCode = outcome.error.statusCode;
         throw err;
       }
+      if ('schemaViolation' in outcome) {
+        throw new SchemaViolationError({
+          message: 'No object generated: response did not match schema.',
+          rawText: outcome.schemaViolation.rawText,
+          promptTokens: 100,
+          completionTokens: 20,
+        });
+      }
       return {
         object: outcome.object as z.infer<TSchema>,
+        rawText: JSON.stringify(outcome.object),
         promptTokens: outcome.promptTokens ?? 100,
         completionTokens: outcome.completionTokens ?? 20,
       };

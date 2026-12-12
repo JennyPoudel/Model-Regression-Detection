@@ -22,8 +22,16 @@ export interface CacheEntry {
   requestHash: string;
   provider: string;
   model: string;
-  /** The parsed, validated response — whatever shape the caller asked for. */
+  /** The parsed, validated response, or null when the model's answer violated the schema. */
   response: unknown;
+  /** What the model actually produced, as text. Kept for both outcomes. */
+  rawOutput: string;
+  /**
+   * false means the model answered but didn't match the schema. That
+   * outcome is cached too: it's what the model said for this exact
+   * request, and replay mode has to reproduce it.
+   */
+  parseOk: boolean;
   promptTokens: number;
   completionTokens: number;
   createdAt: string;

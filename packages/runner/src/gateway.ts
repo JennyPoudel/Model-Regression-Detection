@@ -31,9 +31,10 @@
  *      estimated cost so the runner can enforce a hard per-run budget.
  */
 import { contentHash } from '@regression-gate/core';
+import { zodSchema } from 'ai';
 import type { z } from 'zod';
 import type { Cache } from './cache.js';
-import type { ModelClient, ModelMessage } from './model-client.js';
+import { SchemaViolationError, type ModelClient, type ModelMessage } from './model-client.js';
 import { estimateCostUsd } from './pricing.js';
 
 export type { ModelMessage } from './model-client.js';
@@ -55,7 +56,15 @@ export interface GatewayCallRequest<TSchema extends z.ZodTypeAny> {
 }
 
 export interface GatewayCallResult<T> {
+  /** The validated answer. null when parseOk is false or the call errored. */
   data: T | null;
+  /** What the model produced, as text. null only when there was no answer at all (an error). */
+  rawOutput: string | null;
+  /**
+   * false with no `error` means the model answered but violated the schema.
+   * That's a scoreable quality failure, not an infrastructure error.
+   */
+  parseOk: boolean;
   cacheHit: boolean;
   latencyMs: number;
   promptTokens: number;
@@ -108,21 +117,24 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
   options: GatewayOptions,
 ): Promise<GatewayCallResult<z.infer<TSchema>>> {
   // The cache key covers everything that could change the answer: model,
-  // its settings, the full prompt, and the conversation. It deliberately
-  // does NOT include a timestamp or a request id — those aren't part of
-  // "the question", so they must not be part of "the key".
+  // its settings, the full prompt, the conversation, and the output schema
+  // (plan §9). The schema is sent to the model as JSON Schema, so tightening
+  // it, e.g. a shorter summary limit, is a different question and must not
+  // get an old cached answer. The key deliberately does NOT include a
+  // timestamp or a request id: those aren't part of "the question".
   const requestHash = contentHash({
     provider: request.provider,
     model: request.model,
     params: request.params,
     system: request.system,
     messages: request.messages,
+    schemaName: request.schemaName,
+    outputSchema: await zodSchema(request.schema).jsonSchema,
   });
 
   const cached = await options.cache.get(requestHash);
   if (cached) {
-    return {
-      data: cached.response as z.infer<TSchema>,
+    const hit = {
       cacheHit: true,
       latencyMs: 0,
       promptTokens: cached.promptTokens,
@@ -130,6 +142,16 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
       costUsd: 0, // a cache hit costs nothing — that IS the point of the cache
       retries: 0,
     };
+    if (!cached.parseOk) {
+      return { ...hit, data: null, rawOutput: cached.rawOutput, parseOk: false };
+    }
+    // Re-validate instead of trusting a cast. The schema is in the key, so
+    // a mismatch means a corrupt or hand-edited entry. Treat it as a miss
+    // rather than pass bad data on as validated output.
+    const parsed = request.schema.safeParse(cached.response);
+    if (parsed.success) {
+      return { ...hit, data: parsed.data, rawOutput: cached.rawOutput, parseOk: true };
+    }
   }
 
   if (options.replay) {
@@ -174,6 +196,8 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
           provider: request.provider,
           model: request.model,
           response: result.object,
+          rawOutput: result.rawText,
+          parseOk: true,
           promptTokens: result.promptTokens,
           completionTokens: result.completionTokens,
           createdAt: new Date().toISOString(),
@@ -182,6 +206,8 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
 
         return {
           data: result.object,
+          rawOutput: result.rawText,
+          parseOk: true,
           cacheHit: false,
           latencyMs: Date.now() - startedAt,
           promptTokens: result.promptTokens,
@@ -190,6 +216,35 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
           retries: attempt,
         };
       } catch (error) {
+        // The model answered, but badly. That's a quality result: no retry
+        // (a retry would hide flaky formatting), billed like any other call,
+        // and cached so replay mode reproduces it.
+        if (error instanceof SchemaViolationError) {
+          await options.cache.set({
+            requestHash,
+            provider: request.provider,
+            model: request.model,
+            response: null,
+            rawOutput: error.rawText,
+            parseOk: false,
+            promptTokens: error.promptTokens,
+            completionTokens: error.completionTokens,
+            createdAt: new Date().toISOString(),
+            hits: 0,
+          });
+          return {
+            data: null,
+            rawOutput: error.rawText,
+            parseOk: false,
+            cacheHit: false,
+            latencyMs: Date.now() - startedAt,
+            promptTokens: error.promptTokens,
+            completionTokens: error.completionTokens,
+            costUsd: estimateCostUsd(request.model, error.promptTokens, error.completionTokens),
+            retries: attempt,
+          };
+        }
+
         if (attempt < maxRetries && isRetryable(error)) {
           await sleep(backoffDelayMs(attempt));
           continue;
@@ -197,6 +252,8 @@ export async function callModel<TSchema extends z.ZodTypeAny>(
 
         return {
           data: null,
+          rawOutput: null,
+          parseOk: false,
           cacheHit: false,
           latencyMs: Date.now() - startedAt,
           promptTokens: 0,

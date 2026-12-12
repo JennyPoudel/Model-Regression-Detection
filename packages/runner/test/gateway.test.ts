@@ -151,3 +151,103 @@ describe('callModel — replay mode', () => {
     expect(result.data).toEqual({ category: 'account', summary: 'primed' });
   });
 });
+
+describe('callModel — schema violations are scoreable failures, not errors', () => {
+  const badAnswer = '{"category":"refunds","summary":"wants money back"}';
+
+  it('returns parse_ok=false with the raw text, no error, no retry, and real cost', async () => {
+    const cache = new InMemoryCache();
+    const client = new FakeModelClient(() => ({ schemaViolation: { rawText: badAnswer } }));
+
+    const result = await callModel(baseRequest(), { cache, client, sleep: instantSleep });
+
+    expect(result.error).toBeUndefined(); // NOT an infrastructure error, so not excluded
+    expect(result.parseOk).toBe(false);
+    expect(result.data).toBeNull();
+    expect(result.rawOutput).toBe(badAnswer);
+    expect(result.retries).toBe(0);
+    expect(client.calls).toBe(1);
+    expect(result.costUsd).toBeGreaterThan(0); // the bad answer was still billed
+  });
+
+  it('caches the violation, so replay mode reproduces it without a network call', async () => {
+    const cache = new InMemoryCache();
+    const primingClient = new FakeModelClient(() => ({ schemaViolation: { rawText: badAnswer } }));
+    await callModel(baseRequest(), { cache, client: primingClient, sleep: instantSleep });
+
+    const client = new FakeModelClient(() => {
+      throw new Error('should not be called');
+    });
+    const result = await callModel(baseRequest(), {
+      cache,
+      client,
+      sleep: instantSleep,
+      replay: true,
+    });
+
+    expect(client.calls).toBe(0);
+    expect(result.cacheHit).toBe(true);
+    expect(result.parseOk).toBe(false);
+    expect(result.rawOutput).toBe(badAnswer);
+    expect(result.error).toBeUndefined();
+  });
+
+  it('keeps rawOutput on success too, for re-scoring under a new judge', async () => {
+    const cache = new InMemoryCache();
+    const client = new FakeModelClient(() => ({
+      object: { category: 'billing', summary: 'double charged' },
+    }));
+
+    const result = await callModel(baseRequest(), { cache, client, sleep: instantSleep });
+
+    expect(result.parseOk).toBe(true);
+    expect(JSON.parse(result.rawOutput!)).toEqual({ category: 'billing', summary: 'double charged' });
+  });
+
+  it('reports rawOutput=null for a genuine infrastructure error', async () => {
+    const cache = new InMemoryCache();
+    const client = new FakeModelClient(() => ({ error: { message: 'bad key', statusCode: 401 } }));
+
+    const result = await callModel(baseRequest(), { cache, client, sleep: instantSleep });
+
+    expect(result.error).toBe('bad key');
+    expect(result.rawOutput).toBeNull();
+  });
+});
+
+describe('callModel — the output schema is part of the cache key', () => {
+  it('a changed schema misses the cache instead of serving an answer made for the old one', async () => {
+    const cache = new InMemoryCache();
+    const client = new FakeModelClient(() => ({
+      object: { category: 'billing', summary: 'short' },
+    }));
+
+    await callModel(baseRequest(), { cache, client, sleep: instantSleep });
+    expect(client.calls).toBe(1);
+
+    // Same prompt and messages, tighter schema: a different question.
+    const tighter = { ...baseRequest(), schema: Schema.extend({ summary: z.string().max(10) }) };
+    const result = await callModel(tighter, { cache, client, sleep: instantSleep });
+
+    expect(result.cacheHit).toBe(false);
+    expect(client.calls).toBe(2);
+  });
+
+  it('re-validates a cache hit and treats an entry that fails the schema as a miss', async () => {
+    const cache = new InMemoryCache();
+    const client = new FakeModelClient(() => ({
+      object: { category: 'billing', summary: 'fresh answer' },
+    }));
+    await callModel(baseRequest(), { cache, client, sleep: instantSleep });
+
+    // Corrupt the stored entry in place, as a hand-edited .cache file would.
+    const [entry] = [...(cache as unknown as { store: Map<string, { response: unknown }> }).store.values()];
+    entry!.response = { category: 42 };
+
+    const result = await callModel(baseRequest(), { cache, client, sleep: instantSleep });
+
+    expect(result.cacheHit).toBe(false);
+    expect(result.data).toEqual({ category: 'billing', summary: 'fresh answer' });
+    expect(client.calls).toBe(2);
+  });
+});
