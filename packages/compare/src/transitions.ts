@@ -2,10 +2,15 @@
  * Per-(case, scorer) transitions between a baseline run and a current run.
  * The join key is case_key and nothing else (plan §4).
  *
- * Cases present on only one side are `added` / `removed` and never count as
- * regressions, so adding five hard cases doesn't read as five regressions
- * (plan §6). Cases that errored on either side are `excluded`: an outage is
- * not evidence about quality.
+ * Only the intersection of the two runs is compared (plan §6). Everything
+ * else is reported but never counted as a regression:
+ *
+ *   added / removed   the case is in only one run, so adding five hard
+ *                     cases doesn't read as five regressions
+ *   edited            the golden case's content changed between the runs,
+ *                     so the two answers are to different questions
+ *   excluded          the case errored on either side: an outage is not
+ *                     evidence about quality
  */
 import type { CaseTransition, RunEvidence, ScoreRowInput } from './types.js';
 
@@ -44,9 +49,14 @@ export function computeTransitions(baseline: RunEvidence, current: RunEvidence):
           after_value: after?.value ?? null,
         });
 
-      if (base?.excluded || curr?.excluded) push('excluded');
-      // Absent from a side, or a scorer that only exists on one side (a
-      // newly added metric): nothing to compare against.
+      // Presence first: a case in only one run is added/removed whatever
+      // else is true of it, including having errored on that side.
+      if (!base) push('added');
+      else if (!curr) push('removed');
+      else if (base.content_hash && curr.content_hash && base.content_hash !== curr.content_hash) push('edited');
+      else if (base.excluded || curr.excluded) push('excluded');
+      // A scorer that only exists on one side (a newly added metric, or a
+      // judge that couldn't score this case): nothing to compare against.
       else if (!before) {
         if (after) push('added');
       } else if (!after) push('removed');

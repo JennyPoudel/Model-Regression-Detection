@@ -177,3 +177,51 @@ describe('compareRuns — purity', () => {
     expect(compareRuns(b, a, { ...opts, config: looser }).verdict).toBe('pass');
   });
 });
+
+describe('comparing across dataset versions (intersection only)', () => {
+  /** Attach a content hash to some cases of a run. */
+  function withHashes(evidence: RunEvidence, hashes: Record<string, string>): RunEvidence {
+    return { ...evidence, cases: evidence.cases.map((c) => ({ ...c, content_hash: hashes[c.case_key] })) };
+  }
+
+  it('marks a case whose golden content changed as edited, never as a regression', () => {
+    const before = withHashes(run('b', { a: [true, true], b: [true, true] }), { a: 'h1', b: 'h2' });
+    const after = withHashes(run('a', { a: [true, false], b: [true, false] }), { a: 'h1', b: 'h2-relabelled' });
+    const kinds = Object.fromEntries(
+      computeTransitions(before, after)
+        .filter((t) => t.scorer === 'category_exact')
+        .map((t) => [t.case_key, t.kind]),
+    );
+    expect(kinds).toEqual({ a: 'regression', b: 'edited' });
+  });
+
+  it('treats a case as unchanged when either side has no hash (it cannot tell)', () => {
+    const before = run('b', { a: [true, true] });
+    const after = withHashes(run('a', { a: [true, false] }), { a: 'h1' });
+    expect(computeTransitions(before, after).find((t) => t.scorer === 'category_exact')!.kind).toBe('regression');
+  });
+
+  it('decides on the shared, unchanged cases and counts the rest on their own line', () => {
+    const baseHashes = Object.fromEntries(Object.keys(suite(40)).map((k) => [k, `h-${k}`]));
+    const before = withHashes(run('b', suite(40)), baseHashes);
+    // 15 new cases, all failing; 3 old cases relabelled; 2 removed.
+    const newCases = Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`new${i}`, [true, false] as [boolean, boolean]]));
+    const spec = { ...suite(38), ...newCases, c00: [true, false] as [boolean, boolean] };
+    const currHashes = { ...baseHashes, c00: 'edited', c01: 'edited', c02: 'edited' };
+    const after = withHashes(run('a', spec), currHashes);
+
+    const r = compareRuns(before, after, opts);
+    expect(r.verdict).toBe('pass');
+    expect(r.counts).toEqual({ added: 15, removed: 2, edited: 3, excluded: 0 });
+    expect(r.comparable_cases).toBe(35);
+  });
+
+  it('counts a shared case with a scorer row on only one side as neither added nor removed', () => {
+    const before = run('b', suite(3));
+    const after = run('a', suite(3));
+    const latency = { case_key: 'c00', scorer: 'latency', value: 1, passed: true, gating: false };
+    const r = compareRuns({ ...before, scores: [...before.scores, latency] }, after, opts);
+    expect(r.counts.added).toBe(0);
+    expect(r.counts.removed).toBe(0);
+  });
+});

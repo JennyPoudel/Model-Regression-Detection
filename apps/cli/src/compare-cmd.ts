@@ -19,6 +19,7 @@ import {
 import {
   errorFraction,
   findRun,
+  isSample,
   judgeOf,
   listRuns,
   toEvidence,
@@ -72,15 +73,40 @@ function configDrift(baseline: LoadedRun, current: LoadedRun): Comparison['confi
 }
 
 /**
+ * How many cases two runs share whose golden content is unchanged, and
+ * whether "unchanged" could actually be checked.
+ */
+function overlap(baseline: LoadedRun, current: LoadedRun): { shared: number; checked: boolean } {
+  const sameDataset = baseline.record.dataset.content_hash === current.record.dataset.content_hash;
+  const baseHashes = baseline.record.case_hashes;
+  const currHashes = current.record.case_hashes;
+  const currKeys = new Set(current.record.results.map((r) => r.case_key));
+  const sharedKeys = baseline.record.results.map((r) => r.case_key).filter((k) => currKeys.has(k));
+  if (sameDataset) return { shared: sharedKeys.length, checked: true };
+  if (!baseHashes || !currHashes) return { shared: sharedKeys.length, checked: false };
+  return { shared: sharedKeys.filter((k) => baseHashes[k] && baseHashes[k] === currHashes[k]).length, checked: true };
+}
+
+/**
  * Baseline resolution is a policy, not a query (plan §6). Until Postgres and
- * a `baselines` table exist, "main" is approximated by "earlier run records":
+ * a `baselines` table exist, "main" is approximated by "earlier run records".
+ * Newest first, the first match wins:
  *
- *   1. --baseline <run>                                     → exact
- *   2. latest earlier run, same dataset + model + judge     → exact
- *   3. latest earlier run, same dataset only                → degraded (verdict capped at warn)
- *   4. nothing comparable                                   → none ("this run becomes one")
+ *   1. --baseline <run>                                       → exact
+ *   2. same model and judge, and every shared case's content
+ *      provably unchanged (same dataset, or per-case hashes)  → exact
+ *   3. same model and judge, but the dataset changed and the
+ *      baseline predates per-case hashes                      → degraded
+ *   4. differs in model or judge                              → degraded
+ *   5. no earlier run shares a case                           → none
  *
- * Runs that were mostly errors, or aborted on the cost cap, are never baselines.
+ * Datasets may differ: only the intersection of unchanged cases is compared
+ * (plan §6). Added, removed and edited cases are reported on their own line
+ * and never count as regressions, so growing the golden set doesn't reset
+ * the gate.
+ *
+ * Runs that were mostly errors, aborted on the cost cap, or were only a
+ * --limit sample are never baselines.
  */
 function resolveBaseline(
   runs: LoadedRun[],
@@ -96,19 +122,36 @@ function resolveBaseline(
   const usable = runs
     .filter((r) => r.id !== current.id && r.record.started_at < current.record.started_at)
     .filter((r) => !r.record.summary.aborted_on_cost_cap && errorFraction(r) <= config.max_excluded_fraction)
-    // A --limit sample covers only part of the dataset: never a baseline for a fuller run.
-    .filter((r) => r.record.results.length >= current.record.results.length)
+    .filter((r) => !isSample(r, runs))
+    .map((r) => ({ run: r, ...overlap(r, current) }))
+    .filter((c) => c.shared > 0)
     .reverse(); // newest first
 
-  const sameDataset = usable.filter(
-    (r) => r.record.dataset.content_hash === current.record.dataset.content_hash,
-  );
-  const exact = sameDataset.find((r) => modelKey(r) === modelKey(current) && judgeOf(r) === judgeOf(current));
-  if (exact) return { baseline: exact, confidence: 'exact', how: 'latest earlier run, same dataset, model and judge' };
-  if (sameDataset[0]) {
-    return { baseline: sameDataset[0], confidence: 'degraded', how: 'latest earlier run with the same dataset only' };
+  const sameConfig = (r: LoadedRun) => modelKey(r) === modelKey(current) && judgeOf(r) === judgeOf(current);
+  const sameDataset = (r: LoadedRun) => r.record.dataset.content_hash === current.record.dataset.content_hash;
+  const shared = (n: number) => `${n} shared case${n === 1 ? '' : 's'}`;
+
+  const exact = usable.find((c) => sameConfig(c.run) && c.checked);
+  if (exact) {
+    const how = sameDataset(exact.run)
+      ? 'latest earlier run, same dataset, model and judge'
+      : `latest earlier run with the same model and judge; dataset changed, compared on ${shared(exact.shared)} with unchanged content`;
+    return { baseline: exact.run, confidence: 'exact', how };
   }
-  return { baseline: null, confidence: 'none', how: 'no earlier run on this dataset' };
+
+  const unchecked = usable.find((c) => sameConfig(c.run));
+  if (unchecked) {
+    return {
+      baseline: unchecked.run,
+      confidence: 'degraded',
+      how: `latest earlier run with the same model and judge, but it predates per-case hashes, so edited cases among the ${shared(unchecked.shared)} can't be detected`,
+    };
+  }
+
+  if (usable[0]) {
+    return { baseline: usable[0].run, confidence: 'degraded', how: 'latest earlier run, but it differs in model or judge' };
+  }
+  return { baseline: null, confidence: 'none', how: 'no earlier run shares a case with this one' };
 }
 
 export async function runComparison(
@@ -226,7 +269,8 @@ export function printComparison(
   if (stableFail.length) console.log(`failing on both runs (${stableFail.length}): ${stableFail.join(', ')}`);
 
   console.log(
-    `added ${c.counts.added} · removed ${c.counts.removed} · excluded ${c.counts.excluded} · comparable ${c.comparable_cases}`,
+    `added ${c.counts.added} · removed ${c.counts.removed} · edited ${c.counts.edited} · excluded ${c.counts.excluded} · comparable ${c.comparable_cases}` +
+      (c.counts.added || c.counts.removed || c.counts.edited ? '  (only the comparable cases decide the verdict)' : ''),
   );
   const drift = Object.keys(c.config_drift);
   console.log(`config drift: ${drift.length ? drift.join(', ') : 'none — only the prompt differs (the good case)'}`);

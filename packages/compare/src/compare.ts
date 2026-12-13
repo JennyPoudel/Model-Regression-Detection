@@ -57,7 +57,7 @@ export interface Comparison {
   current_run_id: string;
   confidence: BaselineConfidence;
   comparable_cases: number;
-  counts: { added: number; removed: number; excluded: number };
+  counts: { added: number; removed: number; edited: number; excluded: number };
   scorers: ScorerStats[];
   transitions: CaseTransition[];
   config_drift: Record<string, { baseline: unknown; current: unknown }>;
@@ -164,7 +164,7 @@ export function compareRuns(
       findings: [],
       confidence: options.confidence,
       comparable_cases: 0,
-      counts: { added: 0, removed: 0, excluded: excludedNow },
+      counts: { added: 0, removed: 0, edited: 0, excluded: excludedNow },
       scorers: [],
       transitions: [],
     };
@@ -182,7 +182,7 @@ export function compareRuns(
       findings: absolute,
       confidence: 'none',
       comparable_cases: 0,
-      counts: { added: current.cases.length - excludedNow, removed: 0, excluded: excludedNow },
+      counts: { added: current.cases.length - excludedNow, removed: 0, edited: 0, excluded: excludedNow },
       scorers: [],
       transitions: [],
     };
@@ -236,6 +236,8 @@ export function compareRuns(
     capNote = ` (capped at warn: the baseline differs in ${Object.keys(configDrift).join(', ') || 'configuration'})`;
   }
 
+  const baseKeys = new Set(baseline.cases.map((c) => c.case_key));
+  const currKeys = new Set(current.cases.map((c) => c.case_key));
   const caseKind = (kind: CaseTransition['kind']) =>
     new Set(transitions.filter((t) => t.kind === kind).map((t) => t.case_key)).size;
   const comparable = new Set(
@@ -257,7 +259,15 @@ export function compareRuns(
     findings,
     confidence: options.confidence,
     comparable_cases: comparable,
-    counts: { added: caseKind('added'), removed: caseKind('removed'), excluded: caseKind('excluded') },
+    counts: {
+      // From case presence, not from transitions: a shared case can have a
+      // scorer row on only one side (latency skips cache hits) without the
+      // case itself being added or removed.
+      added: current.cases.filter((c) => !baseKeys.has(c.case_key)).length,
+      removed: baseline.cases.filter((c) => !currKeys.has(c.case_key)).length,
+      edited: caseKind('edited'),
+      excluded: caseKind('excluded'),
+    },
     scorers,
     transitions,
   };

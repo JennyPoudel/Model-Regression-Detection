@@ -33,10 +33,14 @@ Built:
     only once its scores agree with a human's on at least 25 summaries
     (quadratic-weighted Cohen's κ ≥ 0.6). Until then its scores are
     reported as advisory.
-  - 65 golden cases (of 80).
+  - 80 golden cases.
 - **Days 6–7 (early): comparator.** `evalctl compare` / `evalctl gate`:
   baseline resolution, per-case transitions, McNemar exact, Wilson and
   paired-bootstrap intervals, the verdict matrix from `gate.config.yaml`.
+  Runs on different dataset versions compare on the cases they share with
+  unchanged content (each run records a hash per case); added, removed and
+  edited cases are reported separately and never count as regressions, so
+  growing the golden set doesn't reset the gate.
 
 Not built yet: Postgres (runs are JSON files in `.runs/` until Day 5),
 `evalctl rescore` for judge changes, the HTML report, Slack, CI wiring and
@@ -80,7 +84,7 @@ to the judge file, makes the old κ stop counting until you rerun
 prompts/email-classifier/   versioned prompt YAML — one file per version, git is truth
 judges/summary-relevance/   versioned judge YAML: model, instructions, anchored 1–5 rubric
 datasets/support-emails/    golden dataset — one JSON file per case
-  cases/*.json                 the 65 (soon 80) hand-labeled cases
+  cases/*.json                 the 80 hand-labeled cases
   manifest.json                name, case_count, description
   retired.json                 tombstoned case_keys — a key is retired or live, never both
 calibration/                human scores for the judge, and each judge version's κ

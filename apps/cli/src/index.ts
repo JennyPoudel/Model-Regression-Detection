@@ -305,7 +305,8 @@ async function cmdRun(argv: string[]): Promise<void> {
           semver: prompt.config.semver,
           content_hash: prompt.contentHash,
         },
-        dataset: { name: dataset.manifest.name, content_hash: dataset.datasetHash },
+        dataset: { name: dataset.manifest.name, content_hash: dataset.datasetHash, case_count: dataset.cases.length },
+        case_hashes: Object.fromEntries(cases.map((c) => [c.case.case_key, c.contentHash])),
         model: prompt.config.model,
         suite_version: suite,
         judge: judge

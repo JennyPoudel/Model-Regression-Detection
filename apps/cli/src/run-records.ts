@@ -28,7 +28,17 @@ export interface StoredCaseResult {
 export interface RunRecord {
   run_key: string;
   prompt: { slug: string; semver: string; content_hash: string };
-  dataset: { name: string; content_hash: string };
+  /**
+   * case_count: how many cases the dataset had, so a --limit sample can be
+   * told apart from a full run. Missing on records written before it existed.
+   */
+  dataset: { name: string; content_hash: string; case_count?: number };
+  /**
+   * The content hash of each golden case as it was when this run used it.
+   * Lets a later run on an edited dataset compare only the cases that are
+   * unchanged. Missing on records written before it existed.
+   */
+  case_hashes?: Record<string, string>;
   model: { provider?: string; id: string; temperature: number; seed?: number };
   /** Missing on records written before scorers existed. */
   suite_version?: string;
@@ -120,7 +130,11 @@ export async function scoresFor(run: LoadedRun, casesByKey: Map<string, DatasetC
 export async function toEvidence(run: LoadedRun, casesByKey: Map<string, DatasetCase>): Promise<RunEvidence> {
   return {
     run_id: run.id,
-    cases: run.record.results.map((r) => ({ case_key: r.case_key, excluded: Boolean(r.error) })),
+    cases: run.record.results.map((r) => ({
+      case_key: r.case_key,
+      excluded: Boolean(r.error),
+      content_hash: run.record.case_hashes?.[r.case_key],
+    })),
     scores: await scoresFor(run, casesByKey),
   };
 }
@@ -129,4 +143,18 @@ export async function toEvidence(run: LoadedRun, casesByKey: Map<string, Dataset
 export function errorFraction(run: LoadedRun): number {
   const n = run.record.results.length;
   return n ? run.record.results.filter((r) => r.error).length / n : 1;
+}
+
+/**
+ * Did this run cover only part of its dataset (a --limit sample)? A sample
+ * is never a baseline. Older records don't say how big their dataset was:
+ * for those, a run is a sample if another run on the same dataset covered
+ * more cases.
+ */
+export function isSample(run: LoadedRun, allRuns: LoadedRun[]): boolean {
+  const n = run.record.results.length;
+  if (run.record.dataset.case_count !== undefined) return n < run.record.dataset.case_count;
+  return allRuns.some(
+    (other) => other.record.dataset.content_hash === run.record.dataset.content_hash && other.record.results.length > n,
+  );
 }

@@ -16,8 +16,14 @@ export interface ScoreRowInput {
 /** One run's stored evidence. */
 export interface RunEvidence {
   run_id: string;
-  /** Every case the run attempted. excluded = an infrastructure error, so no evidence either way. */
-  cases: ReadonlyArray<{ case_key: string; excluded: boolean }>;
+  /**
+   * Every case the run attempted. excluded = an infrastructure error, so no
+   * evidence either way. content_hash identifies the golden case (input +
+   * expected + ...) the run was given; when both runs have one and they
+   * differ, the case was edited in between and the two answers are to
+   * different questions.
+   */
+  cases: ReadonlyArray<{ case_key: string; excluded: boolean; content_hash?: string }>;
   scores: ReadonlyArray<ScoreRowInput>;
 }
 
@@ -33,6 +39,8 @@ export type TransitionKind =
   | 'stable_fail'
   | 'added'
   | 'removed'
+  /** The golden case changed between the runs (input or expected answer): not comparable. */
+  | 'edited'
   | 'excluded';
 
 export interface CaseTransition {
