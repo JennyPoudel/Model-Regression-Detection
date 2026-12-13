@@ -1,0 +1,21 @@
+{
+  "case_key": "billing-tax-exempt-school-072",
+  "input": {
+    "subject": "Sales tax charged - we are tax exempt",
+    "body": "Good morning,\n\nI handle purchasing for Riverside Unified School District. Our last two invoices (October and November) included 8.25% sales tax, but as a public school district we are tax-exempt. I've attached our exemption certificate. Please refund the tax on both invoices and mark our account as exempt going forward.\n\nDenise Fowler\nPurchasing Department"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "A tax-exempt school district was charged 8.25% sales tax on its October and November invoices and wants the tax refunded and the account marked exempt, with a certificate attached."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "tax-exempt",
+    "education",
+    "refund-request",
+    "formal"
+  ],
+  "notes": "Two billing actions (refund past tax, prevent future tax). Missing the second would mean the next invoice is wrong again.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

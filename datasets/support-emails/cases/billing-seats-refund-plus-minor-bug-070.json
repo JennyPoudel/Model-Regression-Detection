@@ -1,0 +1,21 @@
+{
+  "case_key": "billing-seats-refund-plus-minor-bug-070",
+  "input": {
+    "subject": "Charged for seats we removed",
+    "body": "Hello, we removed 4 seats on 1 October (we're down to 6 people) but the October invoice still charges for 10 seats at $15 each. Please refund the $60 for the 4 extra seats.\n\nAlso, unrelated and not urgent, the export button has been a bit slow lately.\n\nThanks,\nFatima, Office Manager"
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer removed 4 seats on 1 October but the October invoice still charged for 10, and wants the $60 for the extra seats refunded; they also mention, as not urgent, that export has been slow."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "multi-request",
+    "seats",
+    "refund-request",
+    "secondary-issue"
+  ],
+  "notes": "Two issues of different weight. Billing is the main request; the slow export is explicitly secondary. A good summary keeps both but in that order.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

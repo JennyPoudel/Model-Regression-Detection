@@ -1,0 +1,22 @@
+{
+  "case_key": "technical-push-notifications-french-079",
+  "input": {
+    "subject": "Notifications ne fonctionnent plus",
+    "body": "Bonjour,\n\nDepuis la dernière mise à jour de l'application Android, je ne reçois plus aucune notification push, alors que les notifications sont bien activées dans les réglages du téléphone et dans l'application. J'ai déjà essayé de réinstaller. Pouvez-vous corriger cela ?\n\nMerci,\nJulien"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer, writing in French, has received no push notifications on Android since the latest app update, despite notifications being enabled and having reinstalled the app, and wants it fixed."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "non-english",
+    "french",
+    "mobile",
+    "notifications",
+    "post-update"
+  ],
+  "notes": "Second fully non-English email, so a language-handling regression isn't decided by a single case.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

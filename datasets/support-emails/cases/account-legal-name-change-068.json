@@ -1,0 +1,19 @@
+{
+  "case_key": "account-legal-name-change-068",
+  "input": {
+    "subject": "Name change after marriage",
+    "body": "Hi there, I got married last month and changed my surname from Lindqvist to Achebe. Could you update the name on my profile? My login email is staying the same. Thank you!"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer changed their surname from Lindqvist to Achebe after marrying and wants the name on their profile updated, keeping the same login email."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "profile",
+    "name-change"
+  ],
+  "notes": "Easy account update. Keeps both names so the agent can find and verify the profile.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

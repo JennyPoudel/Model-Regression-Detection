@@ -1,0 +1,20 @@
+{
+  "case_key": "general-praise-for-agent-076",
+  "input": {
+    "subject": "Rosa was amazing",
+    "body": "Just wanted to say that Rosa from your support team went above and beyond yesterday helping me recover my workspace settings. Please pass this on to her manager! 🙏"
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Customer praises support agent Rosa for helping recover their workspace settings and asks for the praise to be passed to her manager."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "compliment",
+    "agent-feedback",
+    "emoji"
+  ],
+  "notes": "Easy general case, but it does contain a small request (pass it to her manager), which the summary should keep.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

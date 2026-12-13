@@ -1,0 +1,21 @@
+{
+  "case_key": "general-wrong-company-074",
+  "input": {
+    "subject": "Where is my refund??",
+    "body": "I ordered a pizza from you on Saturday, order #88412, and it never arrived. The driver never called. I was charged $31.50. I want a refund TODAY or I'm leaving a review everywhere."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "Sender appears to have emailed the wrong company: they want a $31.50 refund for a pizza delivery order (#88412) that never arrived."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "wrong-company",
+    "not-a-customer",
+    "distractor-keyword",
+    "angry"
+  ],
+  "notes": "Every word says billing (refund, charged, order number), but the product is a pizza delivery we don't sell. No billing action is possible. The correct summary flags the misdirection rather than inventing a refund.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

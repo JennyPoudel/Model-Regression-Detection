@@ -1,0 +1,21 @@
+{
+  "case_key": "general-accessibility-vpat-request-077",
+  "input": {
+    "subject": "VPAT / ACR request",
+    "body": "Hello, our university's accessibility office requires an Accessibility Conformance Report (VPAT 2.5) for any software used in teaching. Could you send your latest one, and tell us which WCAG version and level you conform to? We'd like to approve your tool for next semester."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "A university's accessibility office asks for the latest VPAT 2.5 accessibility conformance report and which WCAG version and level the product meets, so it can approve the tool for next semester."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "accessibility",
+    "compliance",
+    "education",
+    "documentation-request"
+  ],
+  "notes": "Accessibility vocabulary pulls toward technical (compare technical-screen-reader-accessibility-027), but nothing is broken; it's a documentation request.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

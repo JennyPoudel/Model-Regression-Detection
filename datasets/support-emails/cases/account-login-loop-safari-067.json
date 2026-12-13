@@ -1,0 +1,20 @@
+{
+  "case_key": "account-login-loop-safari-067",
+  "input": {
+    "subject": "Login just goes in circles",
+    "body": "When I enter my email and password on Safari it flashes for a second and sends me right back to the login page. No error message. My password is definitely right because it works on Chrome on the same Mac, and I can log in on my phone too. I prefer Safari though. What's going on?"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Logging in on Safari sends the customer straight back to the login page with no error, while the same credentials work in Chrome and on their phone, and they want to know why."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "login",
+    "browser-specific",
+    "distractor-keyword"
+  ],
+  "notes": "Reads like an account-access problem, but the credentials are proven good in another browser; the account is fine and a Safari-specific bug is what's broken. Contrast with account-vs-technical-ambiguous-010, where the codes themselves are rejected.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

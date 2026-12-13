@@ -1,0 +1,22 @@
+{
+  "case_key": "technical-long-bug-report-with-logs-078",
+  "input": {
+    "subject": "Bulk import fails silently above 5,000 rows",
+    "body": "Hi team,\n\nWe're on the Business plan (paying for 40 seats, so this is costing us) and our nightly bulk import has started failing.\n\nSteps to reproduce:\n1. Prepare a CSV with more than 5,000 rows (we tested 4,999 = OK, 5,001 = fail)\n2. Upload via Settings > Import > Bulk\n3. Progress bar reaches 100% and shows \"Import complete\"\n4. Only the first 5,000 rows actually appear\n\nExpected: all rows imported, or an error if there's a limit.\nActual: silent truncation, no error.\n\nConsole output:\n  POST /api/v2/import/bulk 200 (2.31s)\n  [import] chunk 1/2 committed (5000 rows)\n  [import] chunk 2/2 skipped: payload_too_large\n\nThis started around 20 November. We need either a fix or a documented limit by next week, because we're currently losing data every night without knowing it.\n\nThanks,\nHannah Iwu, Data Engineering"
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Bulk CSV import silently keeps only the first 5,000 rows of larger files while reporting success (logs show the second chunk skipped as payload_too_large) since about 20 November, and the customer wants a fix or a documented limit by next week."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "long",
+    "logs",
+    "developer",
+    "data-loss",
+    "distractor-keyword"
+  ],
+  "notes": "Long, well-structured report with logs. The plan and seat cost are a billing distractor. The summary must compress it without losing the 5,000-row threshold, the silent part, or the deadline.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

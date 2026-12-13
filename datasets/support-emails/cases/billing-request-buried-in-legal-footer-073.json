@@ -1,0 +1,21 @@
+{
+  "case_key": "billing-request-buried-in-legal-footer-073",
+  "input": {
+    "subject": "Plan change",
+    "body": "Please switch us from monthly to annual billing and apply any unused balance from this month.\n\nBest,\nR. Okonkwo\n\n--\nRaymond Okonkwo | Finance Director | Halden Logistics Ltd\nRegistered in England & Wales No. 08814522 | Registered office: 4 Quay Street, Bristol BS1 4DB\n\nCONFIDENTIALITY NOTICE: This email and any attachments are confidential and may be legally privileged. If you are not the intended recipient, please notify the sender immediately and delete this email. Any unauthorised review, use, disclosure or distribution is prohibited. Halden Logistics Ltd accepts no liability for any loss or damage caused by viruses. Please consider the environment before printing this email.\n\nHalden Logistics is committed to protecting your personal data. For details of how we process personal data please see our privacy notice at halden-logistics.example/privacy."
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "Customer wants to switch from monthly to annual billing and have this month's unused balance applied."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "signature-noise",
+    "legal-boilerplate",
+    "plan-change",
+    "short-request"
+  ],
+  "notes": "One short request followed by a footer four times its length. Tests that the summary isn't pulled toward 'confidentiality', 'privacy' or 'personal data' from the boilerplate.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

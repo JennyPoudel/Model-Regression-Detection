@@ -1,0 +1,21 @@
+{
+  "case_key": "technical-export-fails-before-cancelling-080",
+  "input": {
+    "subject": "Can't export so I can't leave",
+    "body": "I want to cancel, but first I need a full export of my workspace. Every time I click 'Export everything' it runs for about 10 minutes and then says 'Request timed out'. I've tried four times over two days. Please fix the export or send me my data some other way, and then I'll cancel."
+  },
+  "expected": {
+    "category": "technical",
+    "summary": "Customer's full workspace export times out after about ten minutes on every attempt, and they want it fixed or their data sent another way so they can cancel afterwards."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "export",
+    "churn-risk",
+    "distractor-keyword",
+    "cancellation"
+  ],
+  "notes": "The customer intends to cancel (billing), but the blocking problem they need solved now is a failing export. Classified by the underlying request, it's technical; cancellation is the step after.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

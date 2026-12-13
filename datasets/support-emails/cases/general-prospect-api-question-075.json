@@ -1,0 +1,21 @@
+{
+  "case_key": "general-prospect-api-question-075",
+  "input": {
+    "subject": "API capabilities before we buy",
+    "body": "Hi, we're evaluating you against two competitors. Before we sign up: does your API support creating projects programmatically, and is there a webhook when a task is completed? We'd be building an integration with our internal ticketing system. Links to docs would be great."
+  },
+  "expected": {
+    "category": "general",
+    "summary": "A prospective customer evaluating competitors asks whether the API can create projects programmatically and send a webhook when a task is completed, and wants documentation links."
+  },
+  "difficulty": "ambiguous",
+  "tags": [
+    "pre-sales",
+    "api",
+    "developer",
+    "not-a-customer"
+  ],
+  "notes": "API and webhook vocabulary pulls toward technical (compare technical-webhook-signature-024), but nothing is broken and they aren't a customer yet. It's a pre-sales capability question: general.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

@@ -1,0 +1,21 @@
+{
+  "case_key": "account-manager-wants-employee-files-069",
+  "input": {
+    "subject": "Need access to an employee's projects",
+    "body": "One of my designers is on medical leave for at least two months and a client deadline is coming up. Her projects are set to private so none of us can open them. I'm her manager. Can you give me access to her account or move her projects to me? It's urgent.\n\nRegards,\nOwen Mercer, Creative Lead"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "A manager wants access to, or transfer of, a designer's private projects while she is on medical leave, because of an upcoming client deadline."
+  },
+  "difficulty": "hard",
+  "tags": [
+    "access-request",
+    "privacy",
+    "third-party-sender",
+    "urgent"
+  ],
+  "notes": "A third party asking for another user's private data. The category is account; the summary must make clear the requester is not the owner, because the agent must not just grant access.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

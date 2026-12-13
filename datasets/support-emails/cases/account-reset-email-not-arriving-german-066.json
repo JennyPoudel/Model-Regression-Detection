@@ -1,0 +1,21 @@
+{
+  "case_key": "account-reset-email-not-arriving-german-066",
+  "input": {
+    "subject": "Passwort zurücksetzen funktioniert nicht",
+    "body": "Guten Tag,\n\nich habe mein Passwort vergessen und dreimal auf \"Passwort zurücksetzen\" geklickt, aber die E-Mail kommt nie an. Im Spam-Ordner ist auch nichts. Meine Adresse ist k.brandl@posteo.example. Können Sie mir bitte helfen, wieder in mein Konto zu kommen?\n\nMit freundlichen Grüßen\nKatharina Brandl"
+  },
+  "expected": {
+    "category": "account",
+    "summary": "Customer, writing in German, has requested a password reset three times but the reset email never arrives (not in spam either), and wants help getting back into their account."
+  },
+  "difficulty": "medium",
+  "tags": [
+    "non-english",
+    "german",
+    "password-reset",
+    "account-access"
+  ],
+  "notes": "First email written entirely in a language other than English. The summary must be in English and still keep the facts (three attempts, checked spam).",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}

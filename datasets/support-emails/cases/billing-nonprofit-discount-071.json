@@ -1,0 +1,20 @@
+{
+  "case_key": "billing-nonprofit-discount-071",
+  "input": {
+    "subject": "Nonprofit pricing?",
+    "body": "We're a registered charity (animal rescue, 12 volunteers) currently on the Team plan. Do you offer a nonprofit discount? I can send our charity registration certificate."
+  },
+  "expected": {
+    "category": "billing",
+    "summary": "A registered animal-rescue charity on the Team plan asks whether a nonprofit discount exists and offers to send their charity registration certificate."
+  },
+  "difficulty": "easy",
+  "tags": [
+    "nonprofit",
+    "discount",
+    "pricing-question"
+  ],
+  "notes": "Easy billing question from an existing customer. Consistent with billing-student-discount-022: an existing customer asking for a discount is billing.",
+  "added_in": "2026-12-13",
+  "source": "handwritten"
+}
