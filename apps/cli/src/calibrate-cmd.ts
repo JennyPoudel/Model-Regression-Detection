@@ -41,14 +41,13 @@ import {
 import {
   createRateLimiter,
   emailToText,
-  FileCache,
   PROVIDER_API_KEY_ENV,
   ProviderModelClient,
 } from '@regression-gate/runner';
 import { quadraticWeightedKappa, ScoreUnavailableError } from '@regression-gate/scorers';
 import { loadDotEnv } from './env.js';
 import { CALIBRATION_PATHS, DEFAULT_JUDGE_FILE, makeJudgeFn, type JudgeSpend } from './judging.js';
-import { findRun, listRuns } from './run-records.js';
+import { openStorage } from './storage.js';
 
 /** The calibration slice the plan asks for. Fewer labels can't let a judge gate. */
 export const MIN_CALIBRATION_LABELS = 25;
@@ -96,15 +95,20 @@ export async function cmdCalibrate(argv: string[], repoRoot: string): Promise<vo
 // --init
 // ---------------------------------------------------------------------------
 
-function initLabels(flags: Flags, repoRoot: string): void {
+async function initLabels(flags: Flags, repoRoot: string): Promise<void> {
   const { labelsPath } = CALIBRATION_PATHS(repoRoot);
   if (existsSync(labelsPath) && !flags.force) {
     throw new Error(`${labelsPath} already exists. Pass --force to replace it (any scores in it are lost).`);
   }
-  const runsDir = resolve(repoRoot, '.runs');
-  const runs = listRuns(runsDir);
-  const run = flags.run ? findRun(runsDir, flags.run) : runs[runs.length - 1];
-  if (!run) throw new Error('no run records in .runs — run `evalctl run` first, then pick summaries from it');
+  const { store } = openStorage(repoRoot);
+  let run;
+  try {
+    const runs = await store.listRuns();
+    run = flags.run ? await store.findRun(flags.run) : runs[runs.length - 1];
+  } finally {
+    await store.close();
+  }
+  if (!run) throw new Error('no runs yet — run `evalctl run` first, then pick summaries from it');
 
   const dataset = loadDataset(resolve(repoRoot, 'datasets/support-emails'));
   const golden = new Map(dataset.cases.map((c) => [c.case.case_key, c.case]));
@@ -249,10 +253,11 @@ async function computeKappa(flags: Flags, repoRoot: string): Promise<void> {
   }
 
   const spend: JudgeSpend = { costUsd: 0, calls: 0, cacheHits: 0 };
+  const storage = openStorage(repoRoot);
   const judgeFn = makeJudgeFn(
     judge,
     {
-      cache: new FileCache(resolve(repoRoot, '.cache/llm')),
+      cache: storage.cache,
       client: new ProviderModelClient({ openai: process.env.OPENAI_API_KEY, google: process.env.GOOGLE_GENERATIVE_AI_API_KEY }),
       replay: flags.replay,
       beforeNetworkCall: flags.rpm ? createRateLimiter(flags.rpm) : undefined,
@@ -262,25 +267,32 @@ async function computeKappa(flags: Flags, repoRoot: string): Promise<void> {
   );
 
   console.log('');
-  const graded = await Promise.all(
-    labelled.map(async (item) => {
-      const g = golden.get(item.case_key);
-      if (!g) throw new Error(`calibration item ${item.case_key} is not in the dataset`);
-      try {
-        const verdict = await judgeFn({ input: g.input, reference: g.expected.summary, candidate: item.candidate_summary });
-        return { item, verdict };
-      } catch (error) {
-        if (error instanceof ScoreUnavailableError) return { item, error: error.message };
-        throw error;
-      }
-    }),
-  );
+  let graded;
+  try {
+    graded = await Promise.all(
+      labelled.map(async (item) => {
+        const g = golden.get(item.case_key);
+        if (!g) throw new Error(`calibration item ${item.case_key} is not in the dataset`);
+        try {
+          const verdict = await judgeFn({ input: g.input, reference: g.expected.summary, candidate: item.candidate_summary });
+          return { item, verdict };
+        } catch (error) {
+          if (error instanceof ScoreUnavailableError) return { item, error: error.message };
+          throw error;
+        }
+      }),
+    );
+  } catch (error) {
+    await storage.store.close();
+    throw error;
+  }
 
   const failed = graded.filter((g) => 'error' in g);
   if (failed.length) {
     for (const f of failed) console.log(`  ⚠ ${f.item.case_key}: ${'error' in f ? f.error : ''}`);
     console.log(`\nthe judge could not score ${failed.length} item(s); kappa needs every item. Rerun (cached ones are free).`);
     process.exitCode = 1;
+    await storage.store.close();
     return;
   }
 
@@ -325,6 +337,20 @@ async function computeKappa(flags: Flags, repoRoot: string): Promise<void> {
     computed_at: new Date().toISOString(),
     items: rows,
   });
+
+  // Git keeps the labels and the result; Postgres gets a mirror, so κ sits
+  // on the judge_versions row and labels can be joined to runs (plan §5).
+  if (storage.pg) {
+    try {
+      await storage.pg.mirrorJudge(judge);
+      await storage.pg.setJudgeKappa(judge.contentHash, k.kappa);
+      await storage.pg.saveHumanLabels(labels);
+    } finally {
+      await storage.store.close();
+    }
+  } else {
+    await storage.store.close();
+  }
 
   console.log('');
   console.log(`κ (quadratic-weighted)  ${k.kappa === null ? 'undefined: every score was the same, so agreement says nothing' : k.kappa.toFixed(3)}`);

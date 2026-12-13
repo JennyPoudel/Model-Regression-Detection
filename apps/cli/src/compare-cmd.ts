@@ -5,7 +5,7 @@
  * Everything here reads files. No model is ever called, so this can be
  * re-run as often as you like for free (plan §1).
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { contentHash, loadDataset, shortHash, type DatasetCase } from '@regression-gate/core';
@@ -18,13 +18,12 @@ import {
 } from '@regression-gate/compare';
 import {
   errorFraction,
-  findRun,
   isSample,
   judgeOf,
-  listRuns,
   toEvidence,
   type LoadedRun,
 } from './run-records.js';
+import type { RunStore } from '@regression-gate/db';
 
 interface CompareFlags {
   baseline?: string;
@@ -108,15 +107,15 @@ function overlap(baseline: LoadedRun, current: LoadedRun): { shared: number; che
  * Runs that were mostly errors, aborted on the cost cap, or were only a
  * --limit sample are never baselines.
  */
-function resolveBaseline(
+async function resolveBaseline(
   runs: LoadedRun[],
   current: LoadedRun,
   explicit: string | undefined,
-  runsDir: string,
+  store: RunStore,
   config: GateConfig,
-): { baseline: LoadedRun | null; confidence: BaselineConfidence; how: string } {
+): Promise<{ baseline: LoadedRun | null; confidence: BaselineConfidence; how: string }> {
   if (explicit) {
-    return { baseline: findRun(runsDir, explicit), confidence: 'exact', how: 'chosen with --baseline' };
+    return { baseline: await store.findRun(explicit), confidence: 'exact', how: 'chosen with --baseline' };
   }
 
   const usable = runs
@@ -157,15 +156,16 @@ function resolveBaseline(
 export async function runComparison(
   command: 'compare' | 'gate',
   argv: string[],
-  paths: { runsDir: string; datasetDir: string; gateConfig: string },
-): Promise<{ comparison: Comparison; current: LoadedRun; baseline: LoadedRun | null; how: string }> {
+  paths: { datasetDir: string; gateConfig: string },
+  store: RunStore,
+): Promise<{ comparison: Comparison; current: LoadedRun; baseline: LoadedRun | null; how: string; savedTo: string }> {
   const flags = parseCompareFlags(command, argv);
   const config = loadGateConfig(paths.gateConfig);
-  const runs = listRuns(paths.runsDir);
-  if (runs.length === 0) throw new Error(`no run records in ${paths.runsDir} — run \`evalctl run\` first`);
+  const runs = await store.listRuns();
+  if (runs.length === 0) throw new Error(`no runs in ${store.description} — run \`evalctl run\` first`);
 
-  const current = flags.current ? findRun(paths.runsDir, flags.current) : runs[runs.length - 1]!;
-  const { baseline, confidence, how } = resolveBaseline(runs, current, flags.baseline, paths.runsDir, config);
+  const current = flags.current ? await store.findRun(flags.current) : runs[runs.length - 1]!;
+  const { baseline, confidence, how } = await resolveBaseline(runs, current, flags.baseline, store, config);
 
   // The dataset in git is the truth for labels and tags (plan §4).
   const dataset = loadDataset(paths.datasetDir);
@@ -181,16 +181,11 @@ export async function runComparison(
   );
 
   // Materialised on purpose (plan §5): the verdict actually enforced is kept
-  // even if the thresholds are retuned later. Re-deciding writes a new file.
-  const outDir = join(paths.runsDir, 'comparisons');
-  mkdirSync(outDir, { recursive: true });
-  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  writeFileSync(
-    join(outDir, `${stamp}-${shortHash(contentHash([current.id, baseline?.id ?? null]))}.json`),
-    JSON.stringify({ gate_config: config, baseline_how: how, ...comparison }, null, 2),
-  );
+  // even if the thresholds are retuned later. Re-deciding with new
+  // thresholds records a new decision; it never rewrites the old one.
+  const savedTo = await store.saveComparison({ comparison, gateConfig: config, baselineHow: how });
 
-  return { comparison, current, baseline, how };
+  return { comparison, current, baseline, how, savedTo };
 }
 
 // ---------------------------------------------------------------------------
@@ -277,7 +272,6 @@ export function printComparison(
 }
 
 export const DEFAULT_PATHS = (repoRoot: string) => ({
-  runsDir: resolve(repoRoot, '.runs'),
   datasetDir: resolve(repoRoot, 'datasets/support-emails'),
   gateConfig: resolve(repoRoot, 'gate.config.yaml'),
 });

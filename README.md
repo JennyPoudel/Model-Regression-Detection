@@ -7,7 +7,7 @@ real regression rather than noise.
 
 This README documents what exists today. See [Architecture &
 rationale](#architecture--rationale) below for the full system design.
-The build follows a 12-day schedule; this repo is through **Day 4**, with
+The build follows a 12-day schedule; this repo is through **Day 5**, with
 most of the Day 6–7 comparator pulled forward.
 
 ## Status
@@ -41,9 +41,19 @@ Built:
   unchanged content (each run records a hash per case); added, removed and
   edited cases are reported separately and never count as regressions, so
   growing the golden set doesn't reset the gate.
+- **Day 5: Postgres.** `packages/db`: a Drizzle schema for Neon in three
+  planes. The artifact plane holds prompt, dataset, case and judge versions,
+  keyed by content hash. The execution plane holds runs, case results,
+  scores, the LLM cache and human labels. The decision plane holds
+  comparisons, case transitions, baselines, alerts, and a `run_scorecards`
+  materialized view. Every run writes an `eval_runs` row when it starts
+  (`running`) and its results and scores in one transaction when it
+  finishes. Re-running the same inputs adds a new attempt and never
+  overwrites the old one. Comparisons are recorded once per (run, baseline,
+  gate config). Without `DATABASE_URL`, everything still works from the
+  `.runs/` and `.cache/` files.
 
-Not built yet: Postgres (runs are JSON files in `.runs/` until Day 5),
-`evalctl rescore` for judge changes, the HTML report, Slack, CI wiring and
+Not built yet: `evalctl rescore` for judge changes, the HTML report, Slack, CI wiring and
 drift detection.
 
 ## Setup
@@ -54,9 +64,26 @@ cp .env.example .env      # add GOOGLE_GENERATIVE_AI_API_KEY (free tier works)
 pnpm typecheck
 pnpm test                 # vitest, no network, no key
 pnpm hash                 # stable prompt + dataset hashes
-pnpm evalctl run --rpm 10 # classify + judge every case; writes .runs/<id>.json
+pnpm evalctl run --rpm 10 # classify + judge every case
 pnpm evalctl compare      # diff the latest run against its baseline
 ```
+
+### Storage: Postgres (Neon) or local files
+
+Put `DATABASE_URL` in `.env` to store runs, the LLM cache and comparisons
+in Postgres. Use the pooled Neon connection string. Without it, runs go to
+`.runs/<id>.json` and the cache goes to `.cache/llm/`.
+
+```bash
+pnpm evalctl db migrate   # apply packages/db/drizzle/*.sql (safe to repeat)
+pnpm evalctl db status    # row counts and the latest runs
+pnpm evalctl db import    # copy existing .runs/ and .cache/ into Postgres (idempotent)
+```
+
+After a schema change, edit `packages/db/src/schema.ts` and run
+`pnpm --filter @regression-gate/db generate` to write a new migration.
+Commit that migration. The db tests run on PGlite (Postgres in-process),
+so `pnpm test` still needs no network.
 
 Requires Node 20.11+ and pnpm. Tests never touch the network.
 
@@ -93,7 +120,8 @@ packages/core/              Zod contracts, canonical hashing, prompt/dataset/jud
 packages/runner/            classifier, judge, gateway, cache, rate limit, concurrency
 packages/scorers/           scorer interface, deterministic + latency + judge scorers, kappa
 packages/compare/           pure decision plane: transitions, statistics, verdict
-apps/cli/                   evalctl: hash, run, calibrate, compare, gate
+packages/db/                Drizzle schema + migrations, PgRunStore/PgCache, file fallback
+apps/cli/                   evalctl: hash, run, calibrate, compare, gate, db
 ```
 
 ## Adding a golden case

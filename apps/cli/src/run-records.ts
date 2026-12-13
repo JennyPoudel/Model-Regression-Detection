@@ -1,106 +1,15 @@
 /**
- * Run records: the JSON files in .runs/ that stand in for the eval_runs,
- * case_results and scores tables until Postgres lands (Day 5). Reading them
- * back is the only thing the decision plane needs: it decides from stored
- * evidence, never by calling a model.
+ * Reading stored runs as evidence for the comparator. The records come from
+ * whichever RunStore is in use (Postgres, or .runs/ files); either way this
+ * reads stored evidence only and never calls a model.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
 import type { DatasetCase } from '@regression-gate/core';
 import type { RunEvidence } from '@regression-gate/compare';
+import type { LoadedRun } from '@regression-gate/db';
 import { LOCAL_SCORERS, scoreRun, SUMMARY_RELEVANCE, type ScoreRow } from '@regression-gate/scorers';
 
-export interface StoredCaseResult {
-  case_key: string;
-  output: unknown | null;
-  raw_output?: string | null;
-  /** Missing on records written before schema violations were tracked. */
-  parse_ok?: boolean;
-  cacheHit: boolean;
-  latencyMs: number;
-  promptTokens: number;
-  completionTokens: number;
-  costUsd: number;
-  retries: number;
-  error?: string;
-}
+export type { LoadedRun, RunRecord, StoredCaseResult } from '@regression-gate/db';
 
-export interface RunRecord {
-  run_key: string;
-  prompt: { slug: string; semver: string; content_hash: string };
-  /**
-   * case_count: how many cases the dataset had, so a --limit sample can be
-   * told apart from a full run. Missing on records written before it existed.
-   */
-  dataset: { name: string; content_hash: string; case_count?: number };
-  /**
-   * The content hash of each golden case as it was when this run used it.
-   * Lets a later run on an edited dataset compare only the cases that are
-   * unchanged. Missing on records written before it existed.
-   */
-  case_hashes?: Record<string, string>;
-  model: { provider?: string; id: string; temperature: number; seed?: number };
-  /** Missing on records written before scorers existed. */
-  suite_version?: string;
-  /** The judge that produced this run's summary_relevance rows. Missing when the run was not judged. */
-  judge?: {
-    slug: string;
-    semver: string;
-    content_hash: string;
-    model: string;
-    /** Whether its rows were allowed to gate: true only for a calibrated judge. */
-    gating: boolean;
-    calibration: string;
-  };
-  /** Cases a scorer could not score (judge error, cache hit for latency). They have no row for that scorer. */
-  unavailable?: { case_key: string; scorer: string; reason: string }[];
-  replay: boolean;
-  started_at: string;
-  elapsed_ms: number;
-  summary: {
-    case_count: number;
-    error_count: number;
-    aborted_on_cost_cap: boolean;
-  };
-  results: StoredCaseResult[];
-  scores?: ScoreRow[];
-}
-
-export interface LoadedRun {
-  /** The file name without .json: what you pass to --baseline / --current. */
-  id: string;
-  path: string;
-  record: RunRecord;
-}
-
-export function listRuns(runsDir: string): LoadedRun[] {
-  if (!existsSync(runsDir)) return [];
-  return readdirSync(runsDir)
-    .filter((f) => f.endsWith('.json'))
-    .sort() // file names start with an ISO timestamp, so this is chronological
-    .map((f) => loadRun(join(runsDir, f)));
-}
-
-export function loadRun(path: string): LoadedRun {
-  const record = JSON.parse(readFileSync(path, 'utf8')) as RunRecord;
-  return { id: basename(path, '.json'), path, record };
-}
-
-/** Accepts a run id, a file name, or a path. */
-export function findRun(runsDir: string, ref: string): LoadedRun {
-  for (const candidate of [ref, join(runsDir, ref), join(runsDir, `${ref}.json`)]) {
-    if (existsSync(candidate) && candidate.endsWith('.json')) return loadRun(candidate);
-  }
-  const matches = listRuns(runsDir).filter((r) => r.id.includes(ref));
-  if (matches.length === 1) return matches[0]!;
-  throw new Error(
-    matches.length === 0
-      ? `no run record matches "${ref}" in ${runsDir}`
-      : `"${ref}" matches ${matches.length} run records; be more specific`,
-  );
-}
-
-/** The judge content hash a run was scored with, or null for an unjudged run. Runs compare exactly only when this matches. */
 export const judgeOf = (run: LoadedRun): string | null => run.record.judge?.content_hash ?? null;
 
 /**

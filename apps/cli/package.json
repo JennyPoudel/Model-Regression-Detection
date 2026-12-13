@@ -9,6 +9,7 @@
   "dependencies": {
     "@regression-gate/compare": "workspace:*",
     "@regression-gate/core": "workspace:*",
+    "@regression-gate/db": "workspace:*",
     "@regression-gate/runner": "workspace:*",
     "@regression-gate/scorers": "workspace:*",
     "yaml": "^2.6.0"

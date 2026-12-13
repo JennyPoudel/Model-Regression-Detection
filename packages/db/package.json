@@ -1,0 +1,27 @@
+{
+  "name": "@regression-gate/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "generate": "drizzle-kit generate"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "drizzle-kit": "^0.31.11"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@regression-gate/compare": "workspace:*",
+    "@regression-gate/core": "workspace:*",
+    "@regression-gate/runner": "workspace:*",
+    "@regression-gate/scorers": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "zod": "^3.25.76"
+  }
+}
